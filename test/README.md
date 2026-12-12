@@ -2,7 +2,7 @@
 
 [arXiv:2504.09648](https://arxiv.org/abs/2504.09648) · [Reproduction commands](../README.md#reproduction) · [Saved results](../README.md#results) · [Supplementary source](../supplement/ex_supplement.tex)
 
-[Table 1](#table-1) · [Figure 1](#figure-1) · [Figure 2](#figure-2) · [Table 2 and Figure 3](#table-2-and-figure-3) · [Supplementary material](#supplementary-material)
+[Table 1](#table-1) · [Figure 1](#figure-1) · [Figure 2](#figure-2) · [Table 2 and Figure 3](#table-2-and-figure-3) · [Baseline iterations](#baseline-iterations) · [Supplementary material](#supplementary-material)
 
 ## Estimator and reporting conventions
 
@@ -70,7 +70,9 @@ B = \max\left(26,\ \min\left(
 
 Both RANSAC methods have a cap of 200,000 hypotheses. RANSAC+ reached it in every fit at 30%, 35% and 40%. Classical RANSAC never reached it. It receives the true rank, uses an angular tolerance of 10⁻⁷ radians and stops at a strict majority.
 
-The other methods also receive rank ten. STE and FMS use at most 200 iterations, GGD uses 1,000 and RPCA uses 45 per rank. Their stopping tolerance is 10⁻⁸. RF uses the fixed-rank implementation, tolerance 10⁻⁸ and at most 1,000 samples of 100 columns. The data span at most 12 dimensions, outside RF's full-rank assumption. The trial records list the parameters and actual iteration counts.
+Stage 1 accepted 16 columns in 157 of the 180 fits and 32 in the remaining 23. In the 60 capped fits the sampled columns spanned the joint 12-dimensional space. The [cap diagnostic](supplement_accuracy.py) replays the original draws and uses the replacement labels only after fitting. The [diagnostic records](../supplement/accuracy.json) give the number of clean draws and the smallest inlier count in each run.
+
+The other methods also receive rank ten. The data span at most 12 dimensions, outside RF's full-rank assumption. See [baseline iterations](#baseline-iterations) for the stopping rules and counts.
 
 ### Figure 1
 
@@ -92,9 +94,28 @@ The **left panel** reports projector error when classical RANSAC receives a rank
 
 The **middle panel** reports projector error at σ² = 10⁻⁵, 10⁻⁴, 10⁻³, 10⁻² and 10⁻¹, pairing trials across levels. We fit the left singular vectors on the first 250 observations and project the other 250 onto the 50 trailing directions. The squared Gaussian-scaled median absolute deviation (MAD) of the pooled scores estimates the per-coordinate variance. RANSAC+ uses this estimate for the operator norm and multiplies it by d for the trace.
 
-At each noise level, RANSAC+ used 945 batches of size 48 in 19 trials and 60 batches of size 24 in one trial. Classical RANSAC uses an angular tolerance of 0.1 radians and stops early only on unanimous agreement in the noisy panel. All 100 noisy classical RANSAC fits reached the cap. No other Figure 1 fit reached it.
+At each noise level, RANSAC+ accepted a first-stage batch of 32 and used 945 batches of size 48 in 19 trials. In the remaining trial it accepted 16 and used 60 batches of size 24. Classical RANSAC uses an angular tolerance of 0.1 radians and stops early only on unanimous agreement in the noisy panel. All 100 noisy classical RANSAC fits reached the cap. No other Figure 1 fit reached it.
 
-The **right panel** reports wall time with shading for the 25th–75th percentiles of each method. Fits run serially with one BLAS thread, alternating the method order. Timing includes budget selection and fitting. It excludes data generation, scoring, plotting and file operations. The first-stage median test accumulates noiseless residuals in blocks of 256 rows. All fits enter the timing summary, including the two RANSAC+ rank errors at ranks 10 and 30.
+The **right panel** reports wall time with shading for the 25th–75th percentiles of each method. Fits run serially with one BLAS thread, alternating the method order. Timing includes budget selection and fitting. It excludes data generation, scoring, plotting and file operations. All fits enter the timing summary, including the two RANSAC+ rank errors at ranks 10 and 30.
+
+The noiseless first-stage test accumulates squared residuals in blocks of 256 rows in the timing panel. The partial norm is a lower bound on the full norm, so the algorithm can reject a candidate once enough residuals are strictly positive to force a positive median. Near the numerical tolerance, it evaluates the full residual directly. We fixed the block size and sampling parameters after preliminary timing trials.
+
+All timed fits finished within the 24-hour limit, including the 20 supplementary pairs at rank 50. Each rank-50 RANSAC+ fit accepted 64 columns in the first stage.
+
+#### Batch sizes by rank
+
+Each entry lists (batch size, draws) for RANSAC+. A multiplier after a pair gives the number of fits out of 20. The last row is the supplementary extension. For the accepted first-stage batch sizes 2, 4, 16, 32 and 64, the counts were 16, 4, 20, 23 and 37 on the left and 16, 4, 20, 28 and 32 on the right, excluding the extension.
+
+| True rank | Left panel | Exact | Runtime protocol | Exact |
+|---:|---|---:|---|---:|
+| 2 | (20, 38) | 20/20 | (16, 24) | 20/20 |
+| 10 | (20, 38) | 20/20 | (16, 24) × 11, (17, 27) × 9 | 19/20 |
+| 20 | (30, 118) × 2, (31, 133) × 18 | 20/20 | (30, 118) × 2, (31, 133) × 18 | 20/20 |
+| 30 | (44, 592) × 1, (45, 665) × 19 | 20/20 | (42, 470) × 1, (44, 592) × 2, (45, 665) × 17 | 19/20 |
+| 40 | (59, 3490) | 20/20 | (59, 3490) | 20/20 |
+| 50 | — | — | (73, 19338) | 20/20 |
+
+Classical RANSAC samples successive columns in random order until they span the requested dimension. A hypothesis used 10–28 columns in Table 1, 3–65 on the left of Figure 1, exactly 10 in the middle, 2–50 on the right and 50–63 in the rank-50 check. The per-fit frequency counts are in `sample_size_counts`.
 
 ### Figure 2
 
@@ -104,6 +125,8 @@ Figure 2 runs Algorithm 4.1 alone with seed 2025, C = 2 and the known noise trac
 
 Within each trial, all 66 cells share the underlying observations, replacement order, noise draws and estimator draws. The JSON records the accepted batch size separately from the returned rank. The saved cell means range from 1.00 to 2.64. None of the 1,320 fits returned a rank below 10.
 
+The accepted batch size was 16 in 960 fits and 32 in 360 fits. At ε = 0.2 and σ² = 0.01, 15 trials returned rank 16 and five returned rank 32. Their mean rank ratio is 2.00. The [paired comparison with SM1](#comparing-figure-2-and-sm1) separates the influence of the noise estimate from the difference between means and medians.
+
 ## Table 2 and Figure 3
 
 [Script](section5.py) · [LaTeX table](results/table2.tex) · [Figure](results/figure3.pdf) · [Scores and timings](results/table2.json) · [Frame counts](results/table2_counts.npz)
@@ -112,7 +135,9 @@ Within each trial, all 66 cells share the underlying observations, replacement o
 
 We use frames 1–3,600 of the [CDnet snowFall sequence](https://changedetection.vitalab.usherbrooke.ca/static/dataset/badWeather/snowFall.zip) at native resolution (720 × 480), in grayscale without centering. STE, FMS, GGD and RANSAC+ use the full frame span with intensities divided by 255. RPCA operates in the original pixel units. All four competitors receive rank five. Fit seeds are 2026–2030 in Table 2 order.
 
-For **RANSAC+**, we estimate a diagonal noise covariance by temporal pixelwise MAD on 200 frames sampled with seed 2025. With C = 1.15, C′ = 5, ε = 0.4 and δ = 0.01, the fit returned coarse rank 4 and final rank 1. It used 130,488 batches of size 20, below the cap of 1,000,000. Here ε controls the budget. This video application falls outside the column-contamination and Gaussian-noise model.
+For **RANSAC+**, we estimate a diagonal noise covariance by squaring the Gaussian-scaled temporal MAD at each pixel on 200 frames sampled with seed 2025. The sum and maximum of the diagonal entries give the trace (74.16575) and operator norm (0.0163611) without a sample-edge multiplier.
+
+With C = 1.15, C′ = 5, ε = 0.4 and δ = 0.01, the first stage tried batches of size 2 and 4 and returned coarse rank 4. The second stage returned rank 1 after 130,488 batches of size 20, below the cap of 1,000,000. Here ε controls the budget. This video application falls outside the column-contamination and Gaussian-noise model.
 
 ### Detection and evaluation
 
@@ -120,7 +145,23 @@ All methods threshold absolute reconstruction residuals at six times the Gaussia
 
 We evaluate **all 2,801 annotated frames** from 800 through 3,600, including 870 with foreground and 1,931 with background only. We pool pixel counts inside the spatial region of interest using label 255 for foreground and 0 for background. We ignore labels 50, 85 and 170. The NPZ file records frame IDs, method order, count order and pixel counts.
 
-Table 2 reports one fit time per method. It excludes frame loading, common preprocessing, noise estimation, calibration, mask generation and scoring.
+Table 2 reports one fit time per method on ARM64 with OpenBLAS 0.3.31 and a two-thread limit. It includes mapping the fitted basis back to pixels where needed and rescaling the Gram matrix for RPCA. It excludes frame loading, common preprocessing, noise estimation, calibration, mask generation and scoring. The common coordinates come from the Cholesky factor of the frame Gram matrix without rank truncation. We compute residuals for every method on the same [0, 1] intensity scale.
+
+## Baseline iterations
+
+[Table 1 records](results/table1.json) · [Table 2 records](results/table2.json) · [Implementations](../src/competitors.py)
+
+Each Table 1 method has 180 fits. Table 2 has one fit per method. For RPCA, the limits and iteration counts are per rank stage. A fit counts as capped if any stage reached its limit.
+
+| Method | Table 1 iterations | Limit | Capped fits | Table 2 iterations | Limit | Capped fits |
+|---|---:|---:|---:|---:|---:|---:|
+| STE | 1–9 | 200 | 0 | 5 | 100 | 0 |
+| FMS | 1–200 | 200 | 78 | 17 | 100 | 0 |
+| GGD | 1–580 | 1,000 | 0 | 142 | 1,000 | 0 |
+| RPCA | 27–45 | 45 | 35 | 15, 15, 16, 14, 16 | 20 | 0 |
+| RF | 1 | 1,000 | 0 | — | — | — |
+
+STE, FMS, GGD and RPCA use all observations per update. Their tolerances are 10⁻⁸ for Table 1 and 10⁻⁴ for Table 2. STE uses γ = 10⁻³. FMS uses p = 1 with divisor floor 10⁻¹⁰. GGD starts at step size 1/d and halves it every 20 iterations. RPCA uses stagewise AltProj with β = 1/√max(d, n). RF uses fixed rank, tolerance 10⁻⁸ and samples of 100 columns.
 
 ## Supplementary material
 
@@ -135,11 +176,31 @@ The sensitivity study uses **21 paired trials per cell**, seed 20261210 and stre
 | First-stage constant C | 2, 2.5, 3, 4, 5, 6 |
 | Second-stage multiplier C′ | 1, 1.125, 1.25, 1.5, 5/3, 1.875 |
 
-Projected MAD removes the 50 leading directions and uses the factor (1 + √(d/n))² for the operator norm estimate. The second-stage batch size equals C′ times the coarse rank, rounded up. With δ = 0.01, 356 of 756 fits reached the 2,000-draw cap. SM1 shows the median coarse rank and the number of correct final ranks. SM2 reports the median projector error and its quartiles across all trials.
+Projected MAD removes the 50 leading left singular directions. For each residual row, subtract its median and multiply the median absolute deviation by 1.4826. Sum the squared scales and divide by d − 50 to obtain the variance estimate. Multiply that estimate by d for the trace and by (1 + √(d/n))² for the operator input. Only the sensitivity study uses this latter multiplier.
 
-The uncapped reference uses stream 1, n = 2,000, ε = 0.01, C = K = 1, δ = 0.1, 0.01 or 0.001, and the known noise trace and operator norm.
+The second-stage batch size equals C′ times the coarse rank, rounded up. With δ = 0.01, 356 of 756 fits reached the 2,000-draw cap. SM1 shows the median coarse rank and the number of correct final ranks. SM2 reports the median projector error and its quartiles across all trials.
+
+| Coarse rank | Quantity | C′ = 1 | 1.125 | 1.25 | 1.5 | 5/3 | 1.875 |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 16 | Batch size | 16 | 18 | 20 | 24 | 27 | 30 |
+| 16 | Draws | 172 | 275 | 439 | 1,123 | 2,000 | 2,000 |
+| 32 | Batch size | 32 | 36 | 40 | 48 | 54 | 60 |
+| 32 | Draws | 2,000 | 2,000 | 2,000 | 2,000 | 2,000 | 2,000 |
+
+Each column covers 100 fits with coarse rank 16 and 26 fits with coarse rank 32. The upper limit reduced the requested draw count in every cell marked 2,000.
+
+#### Comparing Figure 2 and SM1
+
+The following rows all use C = 2, ε = 0.2, σ² = 0.01 and true rank 10. Figure 2 uses the Table 1 spectrum. The last two rows use the **same 21 sensitivity datasets and seeds**. Each dataset contributes once because C′ only enters the second stage. To reproduce the last row, use the `known` fits in the `sensitivity` section of [noise.json](../supplement/noise.json).
+
+| Data and noise input | Rank 16 | Rank 32 | Median coarse rank | Mean rank ratio |
+|---|---:|---:|---:|---:|
+| Figure 2, known trace | 15 | 5 | 16 | 2.00 |
+| SM1, projected MAD | 5 | 16 | 32 | 2.82 |
+| SM1, known trace | 17 | 4 | 16 | 1.90 |
 
 ### Additional checks
 
+- The [uncapped reference](supplement_sensitivity.py) uses stream 1, n = 2,000, ε = 0.01, C = K = 1 and the known noise trace and operator norm. At δ = 0.1, 0.01 and 0.001, the batch sizes were 120, 140 and 159 and the respective draw counts were 46, 68 and 97. At each δ, 16 trials accepted 32 columns in the first stage and five accepted 64. The 21 reference trials are stored alongside the grid in [sensitivity.json](../supplement/sensitivity.json).
 - [Accuracy and caps](supplement_accuracy.py) extends the Figure 1 runtime protocol to rank 50 with 20 paired trials, keeping δ = 0.01 and the 20,000-hypothesis cap. RANSAC+ used 19,338 batches of size 73 in each fit. The script also replays the 60 Table 1 sampling sequences at 30%, 35% and 40% corruption under Table 1's own cap. Synthetic labels count replacements only after sampling. See the [accuracy records](../supplement/accuracy.json).
 - [Noise inputs](supplement_noise.py) pairs all 100 noisy Figure 1 fits and all 756 sensitivity fits with runs using the known noise inputs. It also isolates the effect of the operator multiplier for SM1 and SM2. The paired runs reuse observations and fit seeds. See the [noise records](../supplement/noise.json).

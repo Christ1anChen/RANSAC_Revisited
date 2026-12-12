@@ -1,0 +1,15 @@
+# Compile the main article when the supplement needs its cross-references.
+# If the project already has a latexmkrc, merge this rule into that file.
+add_cus_dep('tex', 'aux', 0, 'ransac_article_labels');
+sub ransac_article_labels {
+    my ($article) = @_;
+    return 0 unless $article =~ m{^(?:\./)?(?:Siam/)?ex_article_ver6$};
+    return 0 if $article eq $root_filename;
+
+    # The article can live in Siam/ with shared files at the project root.
+    local @ENV{qw(TEXINPUTS BIBINPUTS BSTINPUTS)} =
+        map { join($search_path_separator, '.', Cwd::getcwd(), $ENV{$_} // '') }
+        qw(TEXINPUTS BIBINPUTS BSTINPUTS);
+    return system('latexmk', '-pdf', '-interaction=nonstopmode',
+                  '-halt-on-error', '-cd', "$article.tex");
+}

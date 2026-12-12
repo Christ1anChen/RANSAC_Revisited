@@ -1,0 +1,20 @@
+\begin{table}[tbp]
+\centering
+\caption{Median projector error over 20 independent trials with $d=100$, $n=500$, $r^\star=10$, and $\mathrm{rank}(\widehat{\Sigma})=2$. Columns give the fraction $\epsilon$ of observations replaced. The smallest clean eigenvalue is 0.25, the other nonzero clean eigenvalues equal one, and nonzero outlier eigenvalues equal 5. The clean and outlier Gaussians have orthogonal supports and the additive noise is zero. RF uses the fixed-rank variant from the public code. The data span at most 12 dimensions, below the full ambient rank assumed by RF. Bold entries have median error below $10^{-10}$. The setting was selected on separate pilot trials.}
+\label{tab:synthetic-rsr}
+\footnotesize
+\setlength{\tabcolsep}{1pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\hline
+Method & 0\% & 5\% & 10\% & 15\% & 20\% & 25\% & 30\% & 35\% & 40\% \\
+\hline
+STE & \textbf{1.2e-15} & \textbf{1.3e-15} & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+FMS & \textbf{1.2e-15} & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+GGD & \textbf{1.3e-15} & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+RPCA & \textbf{1.2e-15} & \textbf{1.3e-15} & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+RF & \textbf{9.9e-16} & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 \\
+RANSAC & \textbf{5.8e-15} & \textbf{6.3e-15} & \textbf{8.2e-15} & \textbf{4.2e-15} & \textbf{5.3e-15} & \textbf{3.9e-15} & \textbf{3.5e-15} & \textbf{4.9e-15} & \textbf{4.2e-15} \\
+RANSAC+ & \textbf{1.1e-15} & \textbf{1.2e-15} & \textbf{1.1e-15} & \textbf{1.3e-15} & \textbf{1.3e-15} & \textbf{1.6e-15} & \textbf{1.6e-15} & 1.000 & 1.000 \\
+\hline
+\end{tabular*}
+\end{table}

@@ -1,0 +1,22 @@
+# Downloaded CDnet frames and newly reproduced runs
+/data/
+/reproduced/
+
+# Local Python and editor files
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+
+# Local LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz

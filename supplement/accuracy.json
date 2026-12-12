@@ -1,0 +1,2537 @@
+{
+  "rank50": {
+    "rank": 50,
+    "trials": [
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 0,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 1065440548209406110,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.305248250020668,
+            "rank": 50,
+            "error": 2.119840879600925e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 12057073943376684810,
+            "cap": 2000000,
+            "iterations": 651,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "51": 78,
+              "50": 68,
+              "52": 105,
+              "54": 106,
+              "53": 112,
+              "55": 65,
+              "56": 49,
+              "58": 17,
+              "57": 39,
+              "59": 5,
+              "60": 4,
+              "61": 3
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 39.58798450001632,
+            "rank": 50,
+            "error": 1.200384965660232e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 1,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 4190079942271468474,
+            "cap": 2000000,
+            "iterations": 373,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "52": 52,
+              "53": 66,
+              "58": 8,
+              "51": 41,
+              "50": 32,
+              "60": 3,
+              "57": 20,
+              "55": 53,
+              "54": 66,
+              "56": 25,
+              "59": 6,
+              "62": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 23.365938250004547,
+            "rank": 50,
+            "error": 1.2794644762915612e-13
+          },
+          "RANSAC+": {
+            "seed": 3630266554534415702,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4798173749877606,
+            "rank": 50,
+            "error": 2.229548855651236e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 2,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 2898228079958634458,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4768678339896724,
+            "rank": 50,
+            "error": 2.6213952932185652e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 10872781772822652922,
+            "cap": 2000000,
+            "iterations": 194,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "54": 26,
+              "50": 28,
+              "55": 28,
+              "58": 3,
+              "51": 16,
+              "53": 30,
+              "61": 1,
+              "57": 11,
+              "52": 32,
+              "56": 14,
+              "60": 2,
+              "59": 3
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 12.170968082995387,
+            "rank": 50,
+            "error": 2.5973983911054637e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 3,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 3941672575928197413,
+            "cap": 2000000,
+            "iterations": 137,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "57": 3,
+              "50": 15,
+              "52": 25,
+              "54": 30,
+              "53": 23,
+              "51": 15,
+              "55": 12,
+              "56": 10,
+              "58": 1,
+              "61": 1,
+              "60": 2
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 8.863559624995105,
+            "rank": 50,
+            "error": 1.7761923076704993e-13
+          },
+          "RANSAC+": {
+            "seed": 14538394923508617214,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4943762920156587,
+            "rank": 50,
+            "error": 1.3362490707959705e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 4,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 2614278720828831445,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.5373913749936037,
+            "rank": 50,
+            "error": 2.9215379511178345e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 3906418113408719680,
+            "cap": 2000000,
+            "iterations": 172,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "55": 26,
+              "52": 23,
+              "56": 15,
+              "53": 36,
+              "50": 14,
+              "58": 3,
+              "54": 25,
+              "51": 19,
+              "57": 9,
+              "59": 2
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 10.883132041984936,
+            "rank": 50,
+            "error": 6.842051214999735e-14
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 5,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 1872242322590856410,
+            "cap": 2000000,
+            "iterations": 198,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "55": 26,
+              "54": 38,
+              "52": 34,
+              "50": 20,
+              "56": 16,
+              "53": 34,
+              "57": 5,
+              "51": 19,
+              "61": 1,
+              "60": 2,
+              "58": 2,
+              "59": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 12.304676041007042,
+            "rank": 50,
+            "error": 1.900628924119076e-13
+          },
+          "RANSAC+": {
+            "seed": 1780870989626339928,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4779369159950875,
+            "rank": 50,
+            "error": 1.6084068752177418e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 6,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 11470412429555119928,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4972002080176026,
+            "rank": 50,
+            "error": 3.3507408828423346e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 12043819608918943012,
+            "cap": 2000000,
+            "iterations": 236,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "56": 19,
+              "51": 20,
+              "52": 44,
+              "53": 49,
+              "55": 23,
+              "54": 34,
+              "58": 4,
+              "50": 30,
+              "57": 10,
+              "59": 2,
+              "60": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 14.66782512498321,
+            "rank": 50,
+            "error": 1.4318751901707172e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 7,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 2771035212338466113,
+            "cap": 2000000,
+            "iterations": 30,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "53": 7,
+              "51": 4,
+              "54": 6,
+              "59": 1,
+              "55": 3,
+              "52": 4,
+              "57": 1,
+              "50": 3,
+              "56": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 1.9009604580060113,
+            "rank": 50,
+            "error": 1.8323971234450225e-12
+          },
+          "RANSAC+": {
+            "seed": 1500791530115753543,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4917513750260696,
+            "rank": 50,
+            "error": 2.2184496216547003e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 8,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 8758598244785433703,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4826049999974202,
+            "rank": 50,
+            "error": 1.522981832032072e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 9628245677914090142,
+            "cap": 2000000,
+            "iterations": 167,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "54": 24,
+              "56": 13,
+              "50": 17,
+              "51": 22,
+              "55": 20,
+              "63": 1,
+              "53": 32,
+              "57": 8,
+              "52": 26,
+              "58": 1,
+              "60": 1,
+              "59": 1,
+              "61": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 10.509622791985748,
+            "rank": 50,
+            "error": 2.0848419601552995e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 9,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 14687660649090165873,
+            "cap": 2000000,
+            "iterations": 58,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "54": 6,
+              "52": 12,
+              "56": 3,
+              "57": 5,
+              "53": 14,
+              "55": 7,
+              "50": 6,
+              "58": 1,
+              "51": 4
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 3.6723847500106785,
+            "rank": 50,
+            "error": 1.3544262403645717e-13
+          },
+          "RANSAC+": {
+            "seed": 13538275687491220632,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4934130420151632,
+            "rank": 50,
+            "error": 2.5338617322641894e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 10,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 5156752327399265339,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4868434160016477,
+            "rank": 50,
+            "error": 1.4411479218469475e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 2621332234073309486,
+            "cap": 2000000,
+            "iterations": 1677,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "50": 160,
+              "55": 203,
+              "51": 183,
+              "56": 110,
+              "53": 301,
+              "52": 274,
+              "57": 70,
+              "54": 280,
+              "58": 53,
+              "61": 6,
+              "60": 10,
+              "59": 25,
+              "63": 1,
+              "62": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 105.46084912499646,
+            "rank": 50,
+            "error": 9.283969434122068e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 11,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 3955359542631387171,
+            "cap": 2000000,
+            "iterations": 48,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "54": 10,
+              "55": 5,
+              "53": 8,
+              "52": 13,
+              "50": 6,
+              "58": 1,
+              "56": 1,
+              "51": 4
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 2.949976042000344,
+            "rank": 50,
+            "error": 1.4812100527714856e-13
+          },
+          "RANSAC+": {
+            "seed": 15231690141065912096,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.51023508401704,
+            "rank": 50,
+            "error": 1.0421452912977862e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 12,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 2793714318840510964,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.485107458982384,
+            "rank": 50,
+            "error": 1.8702477748803177e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 17738748678793612438,
+            "cap": 2000000,
+            "iterations": 187,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "51": 22,
+              "52": 34,
+              "56": 13,
+              "55": 28,
+              "58": 2,
+              "54": 20,
+              "53": 39,
+              "50": 21,
+              "57": 6,
+              "59": 1,
+              "60": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 11.469191292009782,
+            "rank": 50,
+            "error": 7.545594378617445e-14
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 13,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 15049439372746871255,
+            "cap": 2000000,
+            "iterations": 1108,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "57": 54,
+              "55": 131,
+              "56": 91,
+              "51": 122,
+              "54": 164,
+              "60": 11,
+              "50": 98,
+              "53": 201,
+              "52": 198,
+              "59": 7,
+              "58": 30,
+              "61": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 69.82207045797259,
+            "rank": 50,
+            "error": 5.377478193020983e-13
+          },
+          "RANSAC+": {
+            "seed": 15810125249182390727,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4798811250075232,
+            "rank": 50,
+            "error": 1.5401651058048896e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 14,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 13205543409807637068,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.5255124579998665,
+            "rank": 50,
+            "error": 2.0389885673976038e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 7619256569869347870,
+            "cap": 2000000,
+            "iterations": 114,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "52": 15,
+              "53": 23,
+              "55": 13,
+              "51": 21,
+              "50": 13,
+              "57": 3,
+              "54": 15,
+              "58": 4,
+              "56": 7
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 7.014075624989346,
+            "rank": 50,
+            "error": 2.398846255277134e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 15,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 14295355814054425569,
+            "cap": 2000000,
+            "iterations": 720,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "55": 82,
+              "54": 128,
+              "50": 74,
+              "53": 118,
+              "56": 54,
+              "60": 7,
+              "52": 110,
+              "51": 87,
+              "58": 16,
+              "57": 38,
+              "59": 6
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 45.362802042014664,
+            "rank": 50,
+            "error": 7.98426913726415e-14
+          },
+          "RANSAC+": {
+            "seed": 3596171055344020447,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.46687533298973,
+            "rank": 50,
+            "error": 1.3795238287107658e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 16,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 4208637371561093685,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.5154899999906775,
+            "rank": 50,
+            "error": 2.5375626320410807e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 1610239751561756677,
+            "cap": 2000000,
+            "iterations": 171,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "55": 24,
+              "53": 30,
+              "52": 30,
+              "57": 3,
+              "51": 21,
+              "54": 35,
+              "56": 8,
+              "50": 14,
+              "58": 3,
+              "59": 2,
+              "61": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 10.75779970898293,
+            "rank": 50,
+            "error": 1.4771134476625963e-12
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 17,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 3344069163595461406,
+            "cap": 2000000,
+            "iterations": 83,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "51": 13,
+              "52": 17,
+              "55": 6,
+              "50": 7,
+              "53": 13,
+              "54": 12,
+              "58": 3,
+              "62": 1,
+              "57": 2,
+              "60": 1,
+              "56": 6,
+              "59": 2
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 5.2515391659981105,
+            "rank": 50,
+            "error": 7.661205026280343e-14
+          },
+          "RANSAC+": {
+            "seed": 8991127928347960585,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4890241250104737,
+            "rank": 50,
+            "error": 2.626700565456906e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 18,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC+": {
+            "seed": 14445920988650830461,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.490939958981471,
+            "rank": 50,
+            "error": 1.5900264516435706e-14,
+            "probability_any_clean": 0.9900022841053425
+          },
+          "RANSAC": {
+            "seed": 14232015825484379603,
+            "cap": 2000000,
+            "iterations": 308,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "50": 34,
+              "52": 54,
+              "53": 67,
+              "54": 39,
+              "51": 43,
+              "57": 8,
+              "56": 22,
+              "55": 30,
+              "58": 5,
+              "59": 4,
+              "60": 2
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 19.43868512500194,
+            "rank": 50,
+            "error": 1.2898178626060205e-13
+          }
+        }
+      },
+      {
+        "panel": "runtime",
+        "value": 50,
+        "trial": 19,
+        "true_rank": 50,
+        "fits": {
+          "RANSAC": {
+            "seed": 6828254902275412375,
+            "cap": 2000000,
+            "iterations": 49,
+            "iteration_cap": 2000000,
+            "cap_reached": false,
+            "sample_size_counts": {
+              "53": 10,
+              "52": 7,
+              "57": 2,
+              "51": 6,
+              "50": 6,
+              "54": 6,
+              "55": 7,
+              "56": 4,
+              "59": 1
+            },
+            "supplied_rank": 50,
+            "consensus": 450,
+            "status": "ok",
+            "seconds": 3.0454545420070644,
+            "rank": 50,
+            "error": 4.645060097483877e-13
+          },
+          "RANSAC+": {
+            "seed": 7642050598819774083,
+            "cap": 2000000,
+            "coarse_batches": [
+              2,
+              4,
+              8,
+              16,
+              32,
+              64
+            ],
+            "ambient_fallback": false,
+            "coarse_rank": 52,
+            "batch_size": 73,
+            "hypotheses": 19338,
+            "cap_reached": false,
+            "noise_trace": 0.0,
+            "noise_op_norm": 0.0,
+            "status": "ok",
+            "seconds": 2.4854881250066683,
+            "rank": 50,
+            "error": 2.2889075501483074e-14,
+            "probability_any_clean": 0.9900022841053425
+          }
+        }
+      }
+    ],
+    "summary": {
+      "value": 50,
+      "repeats": 20,
+      "RANSAC": {
+        "min_error": 6.842051214999735e-14,
+        "median_error": 1.6287011802209925e-13,
+        "median_seconds": 11.17616166699736,
+        "exact": 20,
+        "correct_rank": 20,
+        "timeouts": 0,
+        "returned": 20,
+        "seconds_quartiles": [
+          6.573441510241537,
+          20.42049840625259
+        ]
+      },
+      "RANSAC+": {
+        "min_error": 1.0421452912977862e-14,
+        "median_error": 2.0794147234992642e-14,
+        "median_seconds": 2.4879337705060607,
+        "exact": 20,
+        "correct_rank": 20,
+        "timeouts": 0,
+        "returned": 20,
+        "seconds_quartiles": [
+          2.4798651875025826,
+          2.4950822710161447
+        ]
+      },
+      "both_exact": 20,
+      "median_speedup_both_exact": 4.452135896958113
+    }
+  },
+  "environment": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "architecture": "arm64",
+    "scipy_lapack": {
+      "name": "openblas",
+      "version": "0.3.31"
+    },
+    "thread_settings": {
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "platform": "macOS-26.7.3-arm64-arm-64bit"
+  },
+  "protocol": {
+    "rank50": {
+      "seed": 731148,
+      "d": 10000,
+      "n": 500,
+      "epsilon": 0.1,
+      "noise": 0,
+      "weakest_clean_variance": 0.25,
+      "other_clean_variances": 1,
+      "outlier_rank": 2,
+      "outlier_variance": 5,
+      "C": 1.35,
+      "batch_multiplier": 1.39,
+      "minimum_batch": 16,
+      "delta": 0.01,
+      "row_block": 256,
+      "cap": 2000000,
+      "timing": "The runtime panel uses serial wall time and one BLAS thread. It includes the full fit and RANSAC+ budget selection. Data generation, error scoring, plotting, and file I/O are outside the timer. Accuracy trials can run in parallel.",
+      "exact_threshold": 1e-07
+    },
+    "table1": {
+      "seed": 731147,
+      "split": 4,
+      "cap": 200000,
+      "exact_threshold": 1e-07,
+      "setting": {
+        "d": 100,
+        "n": 500,
+        "rank": 10,
+        "outlier_rank": 2,
+        "weakest_variance": 0.25,
+        "outlier_variance": 5
+      },
+      "epsilon": [
+        0.3,
+        0.35,
+        0.4
+      ],
+      "diagnostics": "Replay the uniform draws with the original seeds. Replacement labels are used only after fitting."
+    }
+  },
+  "table1": [
+    {
+      "trial": 0,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.2749870687908667e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 3,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 7.295013451073025e-16
+    },
+    {
+      "trial": 0,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.9311971062416722e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 1,
+      "min_inliers": 8,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.621806702034066e-15
+    },
+    {
+      "trial": 0,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.8303141073352373e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 2,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 1,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.0365890798797752e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 3,
+      "min_inliers": 8,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.8052174742651096e-15
+    },
+    {
+      "trial": 1,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.5380735972166454e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 1,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 1,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 3.634808795051711e-14,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 1,
+      "min_inliers": 7,
+      "min_outliers": 0,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 2,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.102988833784772e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.0531960012654037e-15
+    },
+    {
+      "trial": 2,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.960388993551056e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 2,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 2,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 7.948782996967483e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 3,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 3,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.448204613460756e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 9.884823411606992e-16
+    },
+    {
+      "trial": 3,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.3634664699896896e-14,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 1,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 3,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 9.534726707020041e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 6,
+      "min_outliers": 1,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 4,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.8673531442801973e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 0,
+      "min_inliers": 10,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 4,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.0317779558482002e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 4,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 3.1172091237865526e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 5,
+      "min_outliers": 1,
+      "final_rank": 7,
+      "error": 1.0
+    },
+    {
+      "trial": 5,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.468251652447405e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 4,
+      "min_inliers": 7,
+      "min_outliers": 0,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 5,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.2043630777381283e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 1,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 5,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.3541585558730918e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 2,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 6,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 5.062740846695815e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 4,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 4.953209975964417e-15
+    },
+    {
+      "trial": 6,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.501332966185589e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 6,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.069138161832608e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 1,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 7,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.097054430654564e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 0,
+      "min_inliers": 10,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 7,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.6741782918724738e-14,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 1,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 7,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.9649069621179424e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 1,
+      "min_inliers": 6,
+      "min_outliers": 0,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 8,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.8523280003959887e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.2441654567696973e-15
+    },
+    {
+      "trial": 8,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.5958115782814881e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 1,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 8,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.1972961653087877e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 5,
+      "min_outliers": 2,
+      "final_rank": 7,
+      "error": 1.0
+    },
+    {
+      "trial": 9,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.6834200335917603e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.1006865011580697e-15
+    },
+    {
+      "trial": 9,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 3.55394833240148e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 1,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 9,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.5422735179554026e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 2,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 10,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.9102386940425958e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 4,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 3.102695077145204e-15
+    },
+    {
+      "trial": 10,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.7737864368315451e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 1,
+      "final_rank": 10,
+      "error": 0.9999999999999999
+    },
+    {
+      "trial": 10,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 3.452701475694742e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 2,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 11,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.9628992612121615e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 3,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 2.930701592658315e-15
+    },
+    {
+      "trial": 11,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.5951021707667277e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 11,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.6733511237206235e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 6,
+      "min_outliers": 2,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 12,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.4984601576590183e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 3,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.042117073841653e-15
+    },
+    {
+      "trial": 12,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.2227477213540684e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 8,
+      "min_outliers": 1,
+      "final_rank": 10,
+      "error": 1.0
+    },
+    {
+      "trial": 12,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 3.246039523770097e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 6,
+      "min_outliers": 3,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 13,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.6790416535534633e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 1,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.002850890987405e-15
+    },
+    {
+      "trial": 13,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.3245409243229627e-14,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 1,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 13,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.5875998212642444e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 5,
+      "min_outliers": 2,
+      "final_rank": 7,
+      "error": 1.0
+    },
+    {
+      "trial": 14,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.459273282492572e-14,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 3,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.4565138095916414e-14
+    },
+    {
+      "trial": 14,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.765411794535858e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 2,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 8.95798795597094e-16
+    },
+    {
+      "trial": 14,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.7238544476951865e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 6,
+      "min_outliers": 2,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 15,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.201471818679938e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.3858801610475232e-15
+    },
+    {
+      "trial": 15,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.7195442329286004e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 15,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.9873066613746333e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 2,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 16,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.5106429912043937e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 7,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.3322623915643408e-15
+    },
+    {
+      "trial": 16,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.507077779716133e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 16,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.2886964254431794e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 6,
+      "min_outliers": 2,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 17,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.8562389335315604e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 1.2337384582951198e-15
+    },
+    {
+      "trial": 17,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 6.605157145895048e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 17,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.4899733418392614e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 6,
+      "min_outliers": 2,
+      "final_rank": 8,
+      "error": 1.0
+    },
+    {
+      "trial": 18,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 3.2946057646653018e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 2,
+      "min_inliers": 10,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 3.2001957378183722e-15
+    },
+    {
+      "trial": 18,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.5699545280006745e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 18,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.5483740145638864e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 1,
+      "final_rank": 9,
+      "error": 1.0
+    },
+    {
+      "trial": 19,
+      "epsilon": 0.3,
+      "batch_size": 30,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 2.211013227171192e-15,
+      "probability_any_clean": 0.9524962051449384,
+      "clean_batches": 6,
+      "min_inliers": 9,
+      "min_outliers": 0,
+      "final_rank": 10,
+      "error": 2.08707482416051e-15
+    },
+    {
+      "trial": 19,
+      "epsilon": 0.35,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.4200930112781188e-15,
+      "probability_any_clean": 0.17058816343447425,
+      "clean_batches": 0,
+      "min_inliers": 9,
+      "min_outliers": 1,
+      "final_rank": 11,
+      "error": 1.0
+    },
+    {
+      "trial": 19,
+      "epsilon": 0.4,
+      "batch_size": 31,
+      "draws": 200000,
+      "cap_reached": true,
+      "coarse_batches": [
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "coarse_rank": 12,
+      "containment_error": 1.5620573605073453e-15,
+      "probability_any_clean": 0.013673970456469084,
+      "clean_batches": 0,
+      "min_inliers": 7,
+      "min_outliers": 2,
+      "final_rank": 9,
+      "error": 1.0
+    }
+  ]
+}

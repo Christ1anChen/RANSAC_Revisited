@@ -1,0 +1,287 @@
+"""Check the manuscript summaries using the saved trials, without fitting any models."""
+
+import json
+import unittest
+
+import numpy as np
+
+from experiment_utils import RESULTS, ROOT, clean_draw_chance, practical_trials
+import figure1
+import figure2
+import section5
+import supplement_accuracy as accuracy
+import supplement_noise as noise
+import supplement_sensitivity as supplement
+from synthetic import RANK10_MODEL, Setting
+import table1
+
+
+class ManuscriptResultsTest(unittest.TestCase):
+    def check_coarse(self, stats, rank):
+        batches = stats["coarse_batches"]
+        self.assertEqual(batches, [2**i for i in range(1, len(batches) + 1)])
+        if not stats["ambient_fallback"]:
+            self.assertLessEqual(rank, batches[-1])
+
+    def check_iterations(self, stats):
+        if "iterations_by_rank" in stats:
+            counts = stats["iterations_by_rank"]
+            limit = stats["cap_per_rank"]
+            self.assertEqual(sum(counts), stats["iterations"])
+        else:
+            counts = [stats["iterations"]]
+            limit = stats["iteration_cap"]
+        self.assertTrue(all(0 < count <= limit for count in counts))
+        self.assertEqual(stats["cap_reached"], limit in counts)
+        if "sample_size_counts" in stats:
+            self.assertEqual(sum(stats["sample_size_counts"].values()), stats["iterations"])
+
+    def test_table1_validation(self):
+        report = json.loads((RESULTS / "table1.json").read_text())
+        cfg, rows = report["protocol"], report["trials"]
+        self.assertEqual(cfg, table1.protocol())
+        self.assertEqual(cfg["epsilon"], [p / 100 for p in range(0, 41, 5)])
+        expected = [(i, eps) for i in range(20) for eps in cfg["epsilon"]]
+        self.assertCountEqual([(r["trial"], r["epsilon"]) for r in rows], expected)
+        summary = table1.summarize(rows)
+        self.assertEqual(summary, report["summary"])
+        self.assertEqual(table1.latex_table(summary), (RESULTS / "table1.tex").read_text())
+        for row in rows:
+            self.assertEqual(row["replaced"], round(row["epsilon"] * RANK10_MODEL.n))
+            for method in table1.METHODS[:-1]:
+                self.check_iterations(row["work"][method])
+            plus = row["work"]["RANSAC+"]
+            self.check_coarse(plus, row["coarse_rank"])
+            batch = table1.batch_size(row["coarse_rank"], row["epsilon"])
+            self.assertEqual(row["batch_size"], batch)
+            draws = practical_trials(RANK10_MODEL.n, row["replaced"], batch, cfg["cap"], delta=cfg["delta"])
+            self.assertEqual(row["plus_trials"], draws)
+            self.assertEqual(plus["cap_reached"], draws == cfg["cap"])
+
+    def test_figure1_paired_trials(self):
+        report = json.loads((RESULTS / "figure1.json").read_text())
+        protocol = report["protocol"]
+        defaults = figure1.protocol(figure1.Experiment())
+        # SIGALRM availability differs on Windows.
+        self.assertEqual(protocol, dict(defaults, runtime_limit_seconds=protocol["runtime_limit_seconds"]))
+        self.assertEqual(protocol["ranks"], [2, 10, 20, 30, 40])
+        self.assertEqual(protocol["noise_levels"], [1e-5, 1e-4, 1e-3, 1e-2, 1e-1])
+        self.assertEqual(protocol["repeats"], dict(rank=20, noise=20, runtime=20))
+        for panel in ("rank", "noise"):
+            self.assertEqual(protocol["aggregation"][panel], "median projector error")
+        trials = report["trials"]
+        keys = [(row["panel"], row["value"], row["trial"]) for row in trials]
+        expected = [
+            (p, x, i)
+            for p, values in figure1.GRIDS.items()
+            for x in values
+            for i in range(protocol["repeats"][p])
+        ]
+        self.assertCountEqual(keys, expected)
+        for panel, entries in report["summary"].items():
+            for cell in entries:
+                rows = [r for r in trials if r["panel"] == panel and r["value"] == cell["value"]]
+                for method in figure1.METHODS:
+                    fits = [r["fits"][method] for r in rows]
+                    self.assertEqual(len({f["seed"] for f in fits}), 20)
+                    self.assertTrue(all(f["status"] == "ok" for f in fits))
+                    if panel == "runtime":
+                        times = [f["seconds"] for f in fits]
+                        self.assertEqual(cell[method]["median_seconds"], np.median(times))
+                        np.testing.assert_allclose(
+                            cell[method]["seconds_quartiles"], np.percentile(times, [25, 75])
+                        )
+                    else:
+                        self.assertEqual(cell[method]["median_error"], np.median([f["error"] for f in fits]))
+        for row in trials:
+            vanilla, plus = (row["fits"][method] for method in figure1.METHODS)
+            self.assertEqual(row["true_rank"], 10 if row["panel"] == "noise" else row["value"])
+            self.check_iterations(vanilla)
+            self.check_coarse(plus, plus["coarse_rank"])
+            self.assertEqual(plus["cap_reached"], plus["hypotheses"] == plus["cap"])
+            self.assertEqual(vanilla["supplied_rank"], row["true_rank"] + (row["panel"] == "rank"))
+        summary = figure1.summarize(trials)
+        self.assertEqual(summary, report["summary"])
+        self.assertEqual(report["runtime_plotted_ranks"], protocol["ranks"])
+        for trial in range(20):
+            noise = [r for r in trials if r["panel"] == "noise" and r["trial"] == trial]
+            for method in figure1.METHODS:
+                self.assertEqual(len({r["fits"][method]["seed"] for r in noise}), 1)
+
+    def test_figure2_coarse_ranks(self):
+        report = json.loads((RESULTS / "figure2.json").read_text())
+        ranks = np.asarray(report["coarse_ranks"])
+        protocol = report["protocol"]
+        self.assertEqual(
+            ranks.shape, (len(protocol["sigma2"]), len(protocol["epsilon"]), protocol["trials_per_cell"])
+        )
+        np.testing.assert_array_equal(
+            ranks.mean(axis=2) / protocol["setting"]["rank"], report["mean_rank_ratio"]
+        )
+        batches = np.asarray(report["accepted_batch_size"])
+        self.assertEqual(batches.shape, ranks.shape)
+        self.assertTrue(np.all((batches >= ranks) & (batches & (batches - 1) == 0)))
+
+    def test_figure2_protocol(self):
+        report = json.loads((RESULTS / "figure2.json").read_text())
+        cfg = report["protocol"]
+        self.assertEqual(Setting(**cfg["setting"]), RANK10_MODEL)
+        self.assertEqual(RANK10_MODEL, Setting(n=500, weakest_variance=0.25, outlier_variance=5))
+        self.assertEqual(cfg["epsilon"], [p / 100 for p in figure2.CORRUPTION_PERCENT])
+        self.assertEqual(cfg["sigma2"], list(figure2.NOISE_LEVELS))
+        self.assertEqual(cfg["seed"], figure2.SEED)
+        self.assertEqual(cfg["coarse_constant"], figure2.COARSE_CONSTANT)
+        self.assertEqual(cfg["trials_per_cell"], figure2.TRIALS)
+        ranks = np.asarray(report["coarse_ranks"])
+        batches = np.asarray(report["accepted_batch_size"])
+        noisy = np.asarray(cfg["sigma2"]) > 0
+        np.testing.assert_array_equal(ranks[noisy], batches[noisy])
+        self.assertTrue(np.all(ranks[~noisy] <= RANK10_MODEL.rank + RANK10_MODEL.outlier_rank))
+
+    def test_figure2_matches_rank_ten_data(self):
+        table = json.loads((RESULTS / "table1.json").read_text())["protocol"]["setting"]
+        figure = json.loads((RESULTS / "figure1.json").read_text())["protocol"]
+        cfg = json.loads((RESULTS / "figure2.json").read_text())["protocol"]
+        self.assertEqual(cfg["setting"], table)
+        self.assertEqual(table["d"], figure["ambient_dimensions"]["noise"])
+        self.assertEqual(table["rank"], figure["noise_panel_rank"])
+        self.assertEqual(table["weakest_variance"], figure["weakest_clean_variance"])
+        self.assertEqual(figure["other_clean_variances"], 1)
+        for key in ("n", "outlier_rank", "outlier_variance"):
+            self.assertEqual(table[key], figure[key])
+        self.assertEqual(cfg["replaced_columns"], [p * table["n"] // 100 for p in figure2.CORRUPTION_PERCENT])
+
+    def test_supplementary_accuracy(self):
+        report = json.loads((ROOT / "supplement/accuracy.json").read_text())
+        table = json.loads((RESULTS / "table1.json").read_text())
+        cfg = figure1.Experiment()
+        self.assertEqual(report["protocol"], accuracy.protocol(cfg, table))
+        timed = report["rank50"]
+        self.assertEqual([r["trial"] for r in timed["trials"]], list(range(cfg.runtime_repeats)))
+        expected = figure1.summarize(timed["trials"], {"runtime": (50,)})["runtime"][0]
+        self.assertEqual(timed["summary"], expected)
+        for row in timed["trials"]:
+            self.assertEqual(row["true_rank"], 50)
+            self.assertEqual(row["fits"]["RANSAC"]["supplied_rank"], 50)
+            self.check_iterations(row["fits"]["RANSAC"])
+            fit = row["fits"]["RANSAC+"]
+            self.check_coarse(fit, fit["coarse_rank"])
+            self.assertEqual(fit["cap_reached"], fit["hypotheses"] == cfg.noiseless_cap)
+
+        source = {(r["trial"], r["epsilon"]): r for r in table["trials"] if r["epsilon"] >= 0.30}
+        self.assertEqual(len(source), 60)
+        plus = table["protocol"]["methods"].index("RANSAC+")
+        for replay in report["table1"]:
+            row = source.pop((replay["trial"], replay["epsilon"]))
+            self.assertAlmostEqual(
+                replay["probability_any_clean"],
+                clean_draw_chance(RANK10_MODEL.n, row["replaced"], row["batch_size"], row["plus_trials"]),
+            )
+            self.assertEqual(replay["draws"], row["plus_trials"])
+            self.assertEqual(replay["batch_size"], row["batch_size"])
+            self.assertEqual(replay["coarse_batches"], row["work"]["RANSAC+"]["coarse_batches"])
+            self.assertEqual(replay["cap_reached"], row["work"]["RANSAC+"]["cap_reached"])
+            self.assertEqual(replay["error"], row["errors"][plus])
+            self.assertEqual(replay["final_rank"], row["ranks"][plus])
+            self.assertEqual(replay["clean_batches"] > 0, replay["min_outliers"] == 0)
+        self.assertFalse(source)
+
+    def test_noise_input_comparison(self):
+        report = json.loads((ROOT / "supplement/noise.json").read_text())
+        fig = json.loads((RESULTS / "figure1.json").read_text())
+        grid = json.loads((ROOT / "supplement/sensitivity.json").read_text())
+        checks, reruns = report["figure1"], report["sensitivity"]
+        self.assertEqual(noise.summarize(fig, grid, checks, reruns), report["summary"])
+        original = [r for r in fig["trials"] if r["panel"] == "noise"]
+        d = fig["protocol"]["ambient_dimensions"]["noise"]
+        for row, check in zip(original, checks, strict=True):
+            self.assertEqual((row["trial"], row["value"]), (check["trial"], check["sigma2"]))
+            old, known = row["fits"]["RANSAC+"], check["known"]
+            self.assertEqual(known["seed"], old["seed"])
+            self.assertAlmostEqual(old["noise_trace"], d * old["noise_op_norm"])
+            self.assertAlmostEqual(known["noise_trace"], check["sigma2"])
+            self.assertAlmostEqual(known["noise_op_norm"], check["sigma2"] / d)
+            self.check_coarse(known, known["coarse_rank"])
+        cfg = grid["protocol"]
+        d, n = cfg["model"]["d"], cfg["model"]["n"]
+        for row, check in zip(grid["trials"], reruns, strict=True):
+            self.assertEqual((row["trial"], row["fit_seed"]), (check["trial"], check["fit_seed"]))
+            self.assertAlmostEqual(row["noise_op_norm"], row["noise_trace"] / d * (1 + np.sqrt(d / n)) ** 2)
+            for original, plain, known in zip(row["fits"], check["unscaled"], check["known"], strict=True):
+                for key in ("coarse_batches", "batch_size", "draws"):
+                    self.assertEqual(plain[key], original[key])
+                for fit in (plain, known):
+                    for key in ("C", "batch_multiplier"):
+                        self.assertEqual(fit[key], original[key])
+                    self.check_coarse(fit, fit["coarse_rank"])
+                    self.assertEqual(fit["cap_reached"], fit["draws"] == cfg["trial_cap"])
+
+    def test_supplementary_grid_and_reference(self):
+        report = json.loads((ROOT / "supplement/sensitivity.json").read_text())
+        self.assertEqual(report["protocol"], supplement.protocol())
+        self.assertEqual(supplement.summarize(report["protocol"], report["trials"]), report["summary"])
+        self.assertEqual(len(report["summary"]["cells"]), 36)
+        cap = report["protocol"]["trial_cap"]
+        for trial in report["trials"]:
+            for fit in trial["fits"]:
+                self.check_coarse(fit, fit["coarse_rank"])
+                self.assertEqual(fit["cap_reached"], fit["draws"] == cap)
+                self.assertFalse(fit["cap_binding"] and not fit["cap_reached"])
+            for fit in trial["reference"]["fits"]:
+                self.check_coarse(fit, fit["coarse_rank"])
+                self.assertNotIn("cap_reached", fit)
+
+    def test_sensitivity_rank_counts_and_error_quartiles(self):
+        report = json.loads((ROOT / "supplement/sensitivity.json").read_text())
+        rank = report["protocol"]["model"]["rank"]
+        for cell in report["summary"]["cells"]:
+            C, multiplier = cell["C"], cell["batch_multiplier"]
+            with self.subTest(C=C, multiplier=multiplier):
+                fits = [
+                    f
+                    for trial in report["trials"]
+                    for f in trial["fits"]
+                    if (f["C"], f["batch_multiplier"]) == (C, multiplier)
+                ]
+                self.assertEqual(len(fits), 21)
+                misses = [f for f in fits if f["final_rank"] != rank]
+                self.assertTrue(all(f["projector_error"] == 1 for f in misses))
+                self.assertEqual(cell["correct_rank"], 21 - len(misses))
+                self.assertEqual(cell["rank_recovery_rate"], (21 - len(misses)) / 21)
+                errors = sorted(f["projector_error"] for f in fits)
+                self.assertEqual(cell["median_projector_error"], errors[10])
+                self.assertEqual(cell["projector_error_quartiles"], [errors[5], errors[15]])
+
+    def test_table2_pooled_scores_and_example(self):
+        report = json.loads((RESULTS / "table2.json").read_text())
+        table = (RESULTS / "table2.tex").read_text()
+        self.assertEqual(section5.table2(report["methods"]), table)
+        self.assertEqual(report["protocol"]["timing"], section5.TIMING_SCOPE)
+        self.assertEqual(report["protocol"]["data"], section5.PREPROCESSING)
+        with np.load(RESULTS / "table2_counts.npz") as data:
+            frames = data["frame_ids"]
+            calibration = report["protocol"]["calibration"]
+            np.testing.assert_array_equal(calibration["frame_ids"], section5.CALIBRATION_FRAMES)
+            self.assertEqual(calibration["frames_in_score"], 140)
+            self.assertEqual(report["protocol"]["fit_frames_inclusive"], [1, 3600])
+            self.assertEqual(report["protocol"]["score_frame_count"], 2801)
+            np.testing.assert_array_equal(frames, np.arange(800, 3601))
+            self.assertEqual(list(data["methods"]), list(section5.METHODS))
+            self.assertEqual(list(data["count_order"]), ["TP", "FP", "FN", "TN"])
+            for i, method in enumerate(section5.METHODS):
+                counts = data["counts"][:, i]
+                row = report["methods"][method]
+                line = next(line for line in table.splitlines() if line.startswith(method + " &"))
+                self.assertGreater(row["fit_seconds"], 0)
+                self.assertTrue(line.endswith(f" & {row['fit_seconds']:.2f}" + r" \\"))
+                if method == "RANSAC+":
+                    self.check_coarse(row, row["coarse_rank"])
+                    self.assertEqual(row["cap_reached"], row["hypotheses"] == row["cap"])
+                    self.assertIn(rf"$\hat r={row['coarse_rank']},\ \tilde r={row['rank']}$", line)
+                else:
+                    self.check_iterations(row)
+                    self.assertEqual(row["rank"], report["protocol"]["baselines"]["rank"])
+                for key, value in section5.scores(counts.sum(axis=0)).items():
+                    self.assertEqual(value, row[key])
+                example = counts[frames == section5.EXAMPLE][0]
+                self.assertEqual(section5.scores(example), row[f"frame_{section5.EXAMPLE}"])

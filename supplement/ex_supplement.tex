@@ -1,0 +1,623 @@
+% SIAM supplemental file. Build with the main article's shared files.
+\documentclass[review,supplement,onefignum,onetabnum]{siamonline220329}
+\DeclareMathOperator*{\tr}{tr}
+\input{ex_shared}
+\externaldocument[main-][nocite]{Siam/ex_article_ver5}
+
+\ifpdf
+\hypersetup{
+  pdftitle={Supplementary Materials for RANSAC Revisited: An Improved Algorithm
+    for Robust Subspace Recovery under Adversarial and Noisy Corruptions},
+  pdfauthor={Guixian Chen, Jianhao Ma, and Salar Fattahi}
+}
+\fi
+
+\begin{document}
+\maketitle
+
+\section{Practical Choices of Hyperparameters}
+
+\paragraph{Scope of the guarantees.}
+Theorems~4.1 and~4.6 give sufficient conditions for recovery.
+In addition to the distributional assumptions, Theorem~4.1 requires
+$r^\star\ge2$, $\epsilon\le0.1$, and
+\[
+  C\ge\frac{4}{t_0}+3,\qquad
+  \sqrt{\tr(\Sigma_\xi)}
+  \le\frac{t_0}{C+5}\sqrt{\gamma_{\min}^\star},\qquad
+  n\ge18\max\{Kr^\star,60\log(6/\delta)\}.
+\]
+Theorem~4.6 further requires $n\ge18K\max\{Kr^\star,60\log(6/\delta)\}$
+and the parameter choices in (4.4)--(4.6). Here $t_0$ and $K$ are
+the constants in Assumption~3.4 and Lemma~3.5, respectively.
+The first-stage approximation bound contains the factor
+$(C+7/3)/t_0$, and the final projector error bound contains
+$(C+5)/t_0$. Increasing $C$ thus tightens the noise condition
+and increases both error bounds at a fixed positive noise level.
+
+For example, the Gaussian choice $t_0=1/4$ in the main text gives
+$C\ge19$. At $\delta=0.01$, the logarithmic term alone requires
+$n\ge\lceil1080\log(600)\rceil=6909$ in Theorem~4.1.
+Our experiments evaluate recovery and runtime outside these sufficient
+conditions. We make no claim that the theoretical success probabilities
+apply to the reported settings.
+
+\paragraph{Choice of $C$.}
+Algorithm~4.1 accepts a candidate subspace when the median distance of the
+remaining observations to that subspace is at most
+$\eta_1=C\sqrt{\tr(\Sigma_\xi)}$. With positive noise, a smaller $C$
+can delay acceptance and increase the coarse rank $\hat r$. A larger
+$C$ can lead to earlier acceptance of a subspace that misses a signal
+direction. Both effects can change recovery accuracy and runtime.
+When the supplied trace is zero, $\eta_1=0$ for every $C$.
+
+\paragraph{Choice of $\delta$ and the sampling budget.}
+In Algorithm~4.2, $\delta$ is the target failure probability in the analysis.
+Given $\hat r$, the algorithm takes the smallest integer $B$ satisfying
+\[
+  K\hat r\le B\le \lfloor n/9\rfloor,\qquad
+  3T_B\exp(-3B/20)\le\delta_B,\qquad
+  \delta_B=\frac{K\delta}{3B(B+1)},
+\]
+where $T_B$ is given by (4.4) of the main text and $K$ is the constant in
+Lemma~3.5. If this set is empty, the algorithm reports insufficient samples.
+We use $K=1$ for the numerical feasibility check below. Lemma~3.5
+establishes the existence of a suitable $K$ without specifying its value.
+
+\paragraph{Practical batch multiplier $C'$.}
+In the noisy sensitivity experiment, $n=500$, $\epsilon=0.2$, and
+$\delta=0.01$. The admissible set is empty even for $\hat r=1$ at
+$K=1$, and $\epsilon$ exceeds the range of the analysis.
+For this experiment we replace (4.4)--(4.5) by a practical sampling
+rule. With $m=\lfloor\epsilon n\rfloor$, we set
+\[
+  B=\lceil C'\hat r\rceil,\qquad
+  p_B=\frac{\binom{n-m}{B}}{\binom nB},\qquad
+  T=\min\left\{2000,\left\lceil
+          \frac{\log\delta}{\log(1-p_B)}
+        \right\rceil\right\}.
+\]
+Here $p_B$ is the probability that a uniformly sampled batch contains only
+inliers. Batches are drawn independently, with distinct observations within
+each batch. Before capping, the draw budget targets probability $1-\delta$
+of seeing at least one all-inlier batch. With the cap, the attained probability
+is $1-(1-p_B)^T$. This probability concerns sampling alone. At fixed
+$\hat r$, increasing $C'$ can increase $B$. A larger batch contains
+more inliers on average but is less likely to contain only inliers.
+With a fixed draw cap, the resulting loss in the probability of sampling
+an all-inlier batch can reduce the frequency of correct rank recovery.
+
+\paragraph{Second-stage rank selection.}
+For both sampling rules we use the threshold in (4.6) of the main text,
+\[
+  \eta_2=\min\left\{
+    (1+\sqrt{3/10})\sqrt{\|\Sigma_\xi\|}
+    +\sqrt{\frac{\tr(\Sigma_\xi)}{B}},\ \sqrt{2\tr(\Sigma_\xi)}
+  \right\}.
+\]
+For each sampled batch $j$, we compute
+$\hat\sigma_i^{(j)}=\sigma_i(\widehat X_j/\sqrt B)$, so that
+$(\hat\sigma_i^{(j)})^2=\gamma_i(\widehat X_j\widehat X_j^\top/B)$
+for $i\in[\hat r]$. We set
+$\hat\sigma_{\hat r+1}^{(j)}=0$. Algorithm~4.2 selects the smallest
+$\tilde r\in\{1,\ldots,\hat r\}$ for which
+$\min_{j\le T}\hat\sigma_{\tilde r+1}^{(j)}\le\eta_2$. It uses the leading
+$\tilde r$ left singular vectors of the minimizing batch to recover the
+subspace. All supplemental fits use this spectral selection rule.
+
+Figure~1 uses the same spectral rule and threshold with $n=500$,
+$\epsilon=0.1$, $C=1.35$, and $B=\max\{B_{\min},\lceil C'\hat r\rceil\}$.
+We compute the draw count from $p_B$ as above. The rank panel uses
+$(B_{\min},C')=(20,1.4)$ and the runtime panel uses $(16,1.39)$, both
+with $\delta=0.01$ and a cap of $2{,}000{,}000$ draws. The Gaussian-noise
+panel uses $(20,1.5)$, $\delta=0.001$, and a cap of $10{,}000$ draws.
+
+For the timing experiment, we evaluate the noiseless median in Algorithm~4.1
+by accumulating each held-out observation's squared projection residual over
+blocks of 256 ambient coordinates. Each partial norm is a lower bound on
+the full norm. If at least $\lceil m/2\rceil$ of the $m$ held-out residuals
+are already positive beyond numerical tolerance, the median is positive
+and we can stop evaluating that batch. Decisions near the roundoff threshold
+use the direct median computation. We chose the block size and sampling
+parameters in separate preliminary timing runs and held them fixed across
+all reported ranks.
+
+\paragraph{Population noise quantities.}
+Theorems~4.1 and~4.6 use $\tr(\Sigma_\xi)$ and, for the second stage,
+$\|\Sigma_\xi\|$. For every orthonormal $V$,
+$\|V^\top\Sigma_\xi V\|\le\|\Sigma_\xi\|$. The threshold in (4.6)
+includes the batch size $B$ and prescribes no sample-edge multiplier.
+Our median absolute deviation (MAD) estimates \cite{huber1981robust}
+are empirical inputs to the thresholds. We do not assume that they
+upper-bound the population quantities.
+
+\paragraph{Main-text synthetic experiments.}
+Table~1 and the two noiseless panels of Figure~1 use zero noise
+inputs. Figure~2 uses the known trace $\sigma^2$ in Algorithm~4.1.
+In the Gaussian-noise panel of Figure~1, we compute the 100 left
+singular vectors of the first 250 observations, in decreasing order
+of singular value. We project the remaining 250 observations onto
+the last 50 directions. Let $\hat v$ be the squared Gaussian-scaled
+MAD of the pooled projected coordinates. We use $d\hat v$ and
+$\hat v$ for the trace and operator norm, respectively.
+
+\paragraph{Video experiment.}
+For the snowFall sequence, we sample 200 frames uniformly without
+replacement. At each pixel $i$ we compute the temporal median $\mu_i$
+and $s_i=1.4826\,\operatorname{median}_j|X_{ij}-\mu_i|$ over these
+frames, with intensities in $[0,1]$. We use the diagonal covariance
+estimate $\operatorname{diag}(s_1^2,\ldots,s_d^2)$, giving inputs
+$\sum_i s_i^2$ and $\max_i s_i^2$. We apply neither a preliminary
+subspace projection nor a sample-edge multiplier to these estimates.
+Spatial correlations and foreground motion can affect their accuracy.
+The framewise MAD used to classify foreground pixels is a separate
+operation shared by all methods.
+
+\paragraph{Projected MAD in the sensitivity study.}
+For \Cref{fig:sensitivity_fs_rank,fig:sensitivity} and their preliminary sweeps, let $U_s$ contain
+the top $r_s=50$ left singular vectors of $X\in\mathbb R^{d\times n}$
+and let $R=(I_d-U_sU_s^\top)X$. We compute
+\[
+  \mu_i=\operatorname{median}_j R_{ij},\qquad
+  s_i=1.4826\,\operatorname{median}_j|R_{ij}-\mu_i|,\qquad
+  \hat v=\frac{1}{d-r_s}\sum_{i=1}^d s_i^2.
+\]
+We use $d\hat v$ in place of $\tr(\Sigma_\xi)$ and
+$(1+\sqrt{d/n})^2\hat v$ in place of $\|\Sigma_\xi\|$. The factor
+$(1+\sqrt{d/n})^2\simeq2.094$ at $d=100$ and $n=500$ is a heuristic
+motivated by the upper spectral edge of a full sample covariance
+matrix \cite{geman1980limit}. It has no theoretical role in estimating
+the population norm or calibrating the projected batches. Fitting
+$U_s$ to the same data can remove noise along with the signal, and
+residual signal or outliers can also affect the MAD.
+
+\section{Sensitivity and Robustness Analysis}
+
+We generate $n=500$ clean observations with unit variance in each of the
+$r^\star=10$ directions of a random subspace of $\mathbb R^{100}$. We replace
+100 uniformly chosen observations by Gaussian outliers of variance $10$
+in each of two orthogonal directions perpendicular to the clean subspace.
+Both the clean coordinates and the outlier coordinates are independent
+centered Gaussians within their respective subspaces. We then add independent
+noise with covariance $\Sigma_\xi=(0.01/100)I_{100}$ to every observation.
+The estimator obtains both noise inputs from the observations. We use
+$r^\star$ only to generate the data and evaluate the recovered subspace.
+
+We used separate preliminary trials to choose the ranges of $C$ and
+$C'$ and then fixed the following six values on each axis.
+
+\begin{align*}
+ C  &\in\{2,2.5,3,4,5,6\},\\
+ C' &\in\{1,1.125,1.25,1.5,5/3,1.875\}.
+\end{align*}
+The grid includes $C'=1/(1-2\epsilon)=5/3$. For $\hat r=16$ the six
+multipliers give batch sizes of 16, 18, 20, 24, 27, and 30. We ran
+21 independent trials, sharing observations and estimator seeds across
+the 36 pairs within each trial.
+
+Rank recovery is successful when Algorithm~4.2 returns
+$\tilde r=r^\star=10$. We report the fraction of trials meeting this
+criterion for each pair. A correct rank can still give a positive
+projector error. We summarize all 21 errors by their 25th, 50th,
+and 75th percentiles, the 6th, 11th, and 16th smallest values.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=.95\linewidth]{Pictures_folder/ransac+_2d_sensitivity_fs_rank_.png}
+\caption{Coarse rank and final rank recovery over the six-by-six parameter grid
+for RANSAC+ at $n=500$, $d=100$,
+$r^\star=10$, $\epsilon=0.2$, and $\sigma^2=0.01$. Each cell shows the
+median first-stage rank $\hat r$ above $(k/21)$, where $k$ counts the
+trials in which the final rank $\tilde r$ equals ten. Color shows the
+percentage of trials with correct final rank.}
+\label{fig:sensitivity_fs_rank}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=.95\linewidth]{Pictures_folder/ransac+_2d_sensitivity_error_.png}
+\caption{Subspace recovery error
+$\|P_{\widehat{\mathcal S}}-P_{\mathcal S^\star}\|$ for the trials in
+\Cref{fig:sensitivity_fs_rank}. The upper number and cell color show
+the median. The bracketed values below it give the 25th and 75th
+percentiles. All 21 trials enter each summary. A rank mismatch gives
+error one.}
+\label{fig:sensitivity}
+\end{figure}
+
+In \Cref{fig:sensitivity_fs_rank}, 31 of the 36 pairs recovered rank ten
+in at least 11 of 21 trials. The other five had $C=2$, $C'>1$, and
+median projector error one (\Cref{fig:sensitivity}).
+
+At $(C,C')=(2,1.875)$, 16 trials gave $\hat r=32$ and $B=60$,
+with only a $0.12\%$ chance of an all-inlier batch in 2,000 draws.
+All 16 returned rank 12, so both error quartiles equal one even
+though the other five trials used $B=30$ and recovered rank ten.
+
+For every tested pair with $C\ge2.5$, the final rank was correct in at
+least 15 of 21 trials. The median projector errors across the 31 pairs
+with majority rank recovery ranged from $0.096$ to $0.139$.
+At fixed $C=2$, increasing $C'$ from $1$ to $5/3$ reduced the number of
+correct rank estimates from 14 to 5 out of 21. At fixed $C'=5/3$,
+increasing $C$ from 2 to 4 raised this count from 5 to 19.
+
+The same median can mask differences in variability. At $C'=1.875$,
+both $C=2.5$ and $C=3$ gave a median projector error of $0.139$.
+Increasing $C$ from $2.5$ to $3$ raised the rank recovery count from
+15 to 17 out of 21. The 25th percentile was $0.116$ in both cases,
+while the 75th percentile fell from $1.000$ to $0.191$.
+
+\paragraph{Check with known Gaussian noise.}
+For $\Sigma_\xi=(\sigma^2/d)I_d$, the population trace and operator
+norm are $\sigma^2$ and $\sigma^2/d$. We repeated the synthetic fits
+using these values, keeping the observations, estimator seeds, and
+sampling rules fixed. In the middle panel of Figure~1 the two ratios
+of estimated to generating values coincide. Their medians over 20 trials
+were $1.044$, $1.043$, $1.043$, $1.044$, and $1.043$ at
+$\sigma^2=10^{-5},10^{-4},10^{-3},10^{-2},10^{-1}$, respectively.
+For all 100 paired fits, both choices of noise inputs returned rank
+ten and yielded identical projector errors within each pair.
+
+In the sensitivity study, the median trace input was $32.9\%$ below
+the population trace, and the median scaled operator input was
+$40.5\%$ above the population norm. To examine residual signal, we
+kept $U_s$ fitted to each observed matrix and applied the same MAD
+calculation to $(I_d-U_sU_s^\top)\Xi$, where $\Xi$ is the simulated
+additive noise alone. The median trace estimate was $0.00694$,
+compared with $0.00671$ using $R$. Thus the underestimate persisted
+after removing the direct contribution of signal and outliers.
+The projector still depends on the observed data.
+
+\begin{table}[tbp]
+\centering
+\caption{Paired noise inputs for \Cref{fig:sensitivity_fs_rank,fig:sensitivity}.
+The trace and operator inputs are medians over 21 datasets. Each row
+summarizes the same 36 parameter pairs on these datasets, giving 756
+fits. The last three columns report fits at the draw cap, correct final
+ranks, and the median projector error over all fits.}
+\label{tab:noise_inputs}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccrrr}
+\hline
+Inputs & Trace & Operator norm & At cap & Correct & Error \\ \hline
+Projected MAD with multiplier & $0.00671$ & $1.405\times10^{-4}$ & 356 & 613 & 0.1324 \\
+Projected MAD alone & $0.00671$ & $6.709\times10^{-5}$ & 356 & 612 & 0.1324 \\
+Population values & $0.01000$ & $1.000\times10^{-4}$ & 296 & 684 & 0.1303 \\ \hline
+\end{tabular}
+\end{table}
+
+Removing only the multiplier changed one final rank
+(\Cref{tab:noise_inputs}). Supplying both population quantities
+changed $\hat r$ from 32 to 16 in 90 fits, reducing their batch
+sizes. All 71 additional correct rank estimates occurred among
+these fits. These counts describe paired fits on 21 datasets.
+
+\paragraph{Check of the manuscript sampling rule.}
+Using the same Gaussian model with $n=2000$ and $\epsilon=0.01$,
+we ran (4.4)--(4.5) without a cap. We set $C=K=1$ and supplied the
+known noise inputs $\tr(\Sigma_\xi)=0.01$ and $\|\Sigma_\xi\|=0.0001$.
+In each of 21 independent trials we shared the observations and estimator
+seed across $\delta\in\{0.1,0.01,0.001\}$. The respective pairs $(B,T_B)$
+were $(120,46)$, $(140,68)$, and $(159,97)$ in every trial. All fits
+recovered rank ten, with median projector errors $0.0286$, $0.0285$,
+and $0.0283$, respectively. This check illustrates the sampling rule
+outside the theorem's regime. The value $C=1$ is below the bound in
+Theorem~4.1, and even at $\delta=0.1$ its sample-size condition implies
+$n\ge\lceil1080\log(60)\rceil=4422$.
+
+\section{Experimental Settings}
+\label{sec:iteration_counts}
+
+We distinguish independent repetitions of an experiment from iterations
+within one fit. In Algorithm~4.1, each iteration tests one batch, starting
+at size two and doubling until acceptance. We denote the accepted batch
+size by $B_1$. The number of iterations is $\log_2 B_1$, and the returned
+rank $\hat r$ can be smaller than $B_1$ for rank-deficient data.
+Algorithm~4.2 uses $T$ batches of size $B$. We count a cap as reached
+whenever a fit uses the full allowed number of iterations. All such fits
+enter the reported results. The accompanying code records the batch sizes
+and iteration counts for individual trials. In the noiseless experiments,
+we count a recovery as exact when
+$\|P_{\widehat{\mathcal S}}-P_{\mathcal S^\star}\|<10^{-7}$.
+
+\paragraph{Table~1.}
+We use $d=100$, $n=500$, $r^\star=10$, and 20 trials per corruption
+level. The clean and outlier distributions are centered Gaussians on
+orthogonal subspaces. The clean covariance has nine eigenvalues equal
+to one and one equal to $0.25$. The two nonzero outlier eigenvalues
+are both $5$. We replace $\lfloor n\epsilon\rfloor$ uniformly chosen
+observations and add no noise. Separate pilot trials identified spectra
+challenging for STE, FMS, GGD, and RF and checked noisy rank recovery
+by RANSAC+. The selected model illustrates one such setting.
+
+We set $C=1$, $\delta=0.01$, and use
+\[
+ B=\max\left\{26,\min\left\{
+ \left\lceil\frac{\hat r}{1-2\epsilon}\right\rceil,
+ \left\lceil2.55\hat r\right\rceil\right\}\right\}.
+\]
+Algorithm~4.1 accepted $B_1=16$ in 157 fits and $B_1=32$ in 23 fits.
+At $\epsilon=0$ we use one draw. At positive corruption levels we
+compute the budget from $p_B$ with a cap of $200{,}000$ draws.
+For $\epsilon$ from 0 to $0.25$ in increments of $0.05$, all fits used
+$B=26$, with $T=1,16,75,353,1802,10223$, respectively. In these six
+columns, RANSAC+ recovered the true subspace in all 120 fits. The
+boldface threshold of $10^{-10}$ in Table~1 and the $10^{-7}$ accuracy
+criterion give identical classifications for these noiseless data.
+
+\paragraph{Effect of the draw cap.}
+Every RANSAC+ fit at $\epsilon=0.30,0.35,0.40$ used all $200{,}000$
+draws. In all 60 fits the first stage recovered the joint
+12-dimensional span of the inliers and outliers. We replayed the
+sampling sequences using the original seeds and counted the
+replacement indices in each batch. These labels were used only for
+this diagnostic. \Cref{tab:cap_accuracy} distinguishes the probability
+of drawing a clean batch from the observed recovery counts.
+
+\begin{table}[tbp]
+\centering
+\caption{High-corruption trials in Table~1. The probability of drawing
+at least one clean batch is $1-(1-p_B)^T$. The last three columns count
+trials with at least one clean batch, the correct final rank, and exact
+subspace recovery, respectively, out of 20 trials per rate.}
+\label{tab:cap_accuracy}
+\small
+\begin{tabular}{cccrrr}
+\hline
+$\epsilon$ & $B$ & Probability & Clean batch & Correct rank & Exact \\ \hline
+$0.30$ & 30 & $95.25\%$ & 18 & 17 & 17 \\
+$0.35$ & 31 & $17.06\%$ & 2 & 9 & 2 \\
+$0.40$ & 31 & $1.37\%$ & 2 & 1 & 0 \\ \hline
+\end{tabular}
+\end{table}
+
+The draw cap limits the chance of observing an all-inlier batch.
+Even when such a batch occurs, a contaminated batch may have the
+same or a smaller rank. Conditional on the full joint span, a batch
+containing $k$ outliers has rank
+$\min(10,B-k)+\min(2,k)$ almost surely in exact arithmetic.
+For $B=31$, a batch with eight inliers and 23 outliers has rank ten
+but spans the wrong subspace. A batch with fewer than eight inliers
+has smaller rank and wins over an all-inlier batch in the noiseless
+selection rule. At $\epsilon=0.40$, 19 of 20 trials contained at least
+one such lower-rank batch.
+
+\paragraph{Figure~1.}
+We use 20 independent trials per setting in each panel, with
+$n=500$ and $\epsilon=0.1$. Each trial uses the same observations
+for both methods. The left and middle panels report median
+projector errors. The right panel reports median wall times
+with the 25th to 75th percentiles shaded for each method.
+We time the two fits serially on one BLAS thread, alternating
+their order across trials and ranks.
+
+The rank and runtime panels vary $r^\star$ over $2,10,20,30,40$.
+The smallest nonzero clean eigenvalue is $0.25$ and the remaining
+$r^\star-1$ equal one. Both nonzero outlier eigenvalues equal $5$. The two panels use
+$d=100$ and $d=10{,}000$, respectively. For $B_1=2,4,16,32,64$, the
+numbers of acceptances were $16,4,20,23,37$ in the rank panel and
+$16,4,20,28,32$ in the runtime panel.
+\Cref{tab:figure1_draws} gives the second-stage budgets and recovery
+counts. The timings include all fits, including the two RANSAC+ rank
+errors at $r^\star=10$ and $30$.
+
+In the middle panel we fix $d=100$ and $r^\star=10$ as in Table~1.
+We add independent $N(0,(\sigma^2/d)I_d)$ noise to each observation,
+with $\sigma^2=10^k$ for $k=-5,-4,-3,-2,-1$. At each noise level,
+19 trials had $B_1=\hat r=32$ and used $B=48$ and $T=1418$.
+The remaining trial had $B_1=\hat r=16$ and used $B=24$ and $T=89$.
+No RANSAC+ fit in Figure~1 reached its draw cap. Neither method
+reached the 24-hour limit per timed fit.
+
+\paragraph{Accuracy at larger ranks.}
+We extended the timing protocol to $r^\star=50$ using 20 additional
+paired trials. At $r^\star=40$ and $50$, both methods recovered the
+true subspace in all 20 trials per rank. Median fit times were
+$0.383$ and $2.488$ seconds for RANSAC+ and $1.829$ and $11.176$
+seconds for classical RANSAC, respectively. In all 40 RANSAC+ fits,
+Algorithm~4.1 accepted $B_1=64$ and returned $\hat r=r^\star+2$.
+Neither method reached the draw cap or time limit at these ranks.
+These results concern the noiseless model with $\epsilon=0.1$.
+
+\begin{table}[tbp]
+\centering
+\caption{RANSAC+ batch sizes, draw counts, and exact recoveries for
+the noiseless panels of Figure~1 and the rank-50 check. Subscripts
+give the number of trials whenever a budget varied across trials.}
+\label{tab:figure1_draws}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ccc|cc}
+\hline
+& \multicolumn{2}{c|}{Rank experiment, $d=100$}
+& \multicolumn{2}{c}{Timing experiment, $d=10{,}000$}\\
+$r^\star$ & $(B,T)$ & Exact & $(B,T)$ & Exact \\ \hline
+2  & $(20,38)$ & 20/20 & $(16,24)$ & 20/20 \\
+10 & $(20,38)$ & 20/20 & $(16,24)_{11},\ (17,27)_9$ & 19/20 \\
+20 & $(30,118)_2,\ (31,133)_{18}$ & 20/20 & $(30,118)_2,\ (31,133)_{18}$ & 20/20 \\
+30 & $(44,592)_1,\ (45,665)_{19}$ & 20/20 & $(42,470)_1,\ (44,592)_2,\ (45,665)_{17}$ & 19/20 \\
+40 & $(59,3490)$ & 20/20 & $(59,3490)$ & 20/20 \\
+50 & --- & --- & $(73,19338)$ & 20/20 \\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Figure~2.}
+We run only Algorithm~4.1 with $C=2$, $n=500$, $d=100$, and $r^\star=10$.
+The inliers and outliers are centered Gaussians on orthogonal subspaces.
+Nine nonzero inlier eigenvalues equal $1$ and the tenth equals $0.25$.
+The two nonzero eigenvalues of $\widehat{\Sigma}$ both equal $5$.
+We cross $\epsilon\in\{0,0.05,\ldots,0.45,0.49\}$ with
+$\sigma^2\in\{0,10^{-5},10^{-4},10^{-3},10^{-2},10^{-1}\}$.
+We supply the known trace $\tr(\Sigma_\xi)=\sigma^2$ and report
+the mean of $\hat r/r^\star$ over 20 independent trials per cell.
+The cell means range from $1.00$ to $2.64$.
+Of the 1320 fits, 960 accepted $B_1=16$ after four iterations
+and 360 accepted $B_1=32$ after five. At positive noise levels
+the accepted batches had full column rank, so $\hat r=B_1$.
+Without noise, their ranks were 10, 11, or 12. No fit reached
+the ambient dimension. There is no second-stage budget for this
+experiment.
+
+\paragraph{Table~2 and Figure~3.}
+We use frames 1--3600 of the \emph{snowFall} sequence in the
+\emph{badWeather} category of CDnet 2014 for every fit.
+We convert each frame to grayscale
+at its native $720\times480$ resolution and vectorize it without
+centering. Let $X=[x_1,\ldots,x_{3600}]$ contain the intensities
+divided by 255, so $d=345{,}600$. For STE, FMS, GGD, and RANSAC+
+we use the Cholesky factor $R$ with $R^\top R=X^\top X$ as
+coordinates for the entire frame span, without rank truncation.
+We map each fitted basis back to pixel coordinates. RPCA
+(AltProj) thresholds individual entries and works directly
+with the original pixel values $255X$. The four competing
+methods use rank five.
+
+RANSAC+ takes no input rank. We set $C=1.15$, $C'=5$,
+$\epsilon=0.4$, and $\delta=0.01$. The pixelwise temporal MAD
+estimates of $\tr(\Sigma_\xi)$ and $\|\Sigma_\xi\|$ were
+$74.16575$ and $0.0163611$, respectively. Algorithm~4.1 tried
+batch sizes 2 and 4 and accepted $B_1=\hat r=4$. Algorithm~4.2
+used $B=20$ and $T=130{,}488$ draws and returned $\tilde r=1$.
+The reported fit stayed below the cap of $10^6$ draws.
+Table~2 and Figure~3 use this same fit.
+
+\paragraph{Foreground detection and evaluation.}
+For each method, let $U$ be its orthonormal background basis.
+For frame $t$, define $a_t=|x_t-UU^\top x_t|$ entrywise and
+$m_t=\operatorname{median}_i a_{it}$. The initial foreground
+mask consists of the pixels $i$ satisfying
+\[
+ a_{it}>6\cdot1.4826\,\operatorname{median}_j|a_{jt}-m_t|.
+\]
+We compute this MAD over the full frame separately for each
+method and apply a morphological opening with a $7\times7$
+square to the binary mask. We selected $C$ and $C'$ and then
+the shared detector settings by maximizing the pooled RANSAC+
+F-measure on frames $800,810,\ldots,2190$. Six of the 12
+preliminary fits reached the draw cap.
+
+The annotated interval 800--6500 intersects the fitted sequence
+in $2{,}801$ frames (800--3600). We retain all of them, including
+the 140 calibration frames. Of these $2{,}801$ frames, 870 have
+labeled foreground and $1{,}931$ have only labeled background.
+The spatial region of interest covers the entire image. We score
+labels 255 (foreground) and 0 (background) and ignore 50, 85,
+and 170. We pool the true positive, false positive, and false
+negative counts over all scored pixels before computing precision,
+recall, and F-measure. Figure~3 shows calibration frame~900.
+RANSAC+ detected $6{,}797$ of its $8{,}996$ labeled foreground
+pixels and misclassified $4{,}620$ background pixels as foreground.
+
+\paragraph{Video fit times and scope.}
+Table~2 gives one wall-clock measurement per method for a fit
+on all 3600 frames (ARM64, OpenBLAS~0.3.31, thread limit two).
+This includes both stages of RANSAC+, the mapping back to pixel
+coordinates where applicable, and the conversion of the Gram
+matrix to the original intensity scale for RPCA. We exclude
+frame loading, grayscale conversion, construction and factorization
+of the shared Gram matrix, RANSAC+ noise estimation, calibration,
+mask generation, and scoring.
+
+The value $\epsilon=0.4$ sets the sampling budget. Foreground
+labels do not measure adversarial column replacement, and snow
+may be temporally dependent and non-Gaussian. Thus these scores
+do not directly test Assumption~1.1 or Theorems~4.1 and~4.6.
+
+\paragraph{Supplementary sensitivity study.}
+The two figures summarize the same $36\times21=756$ fits.
+Of these, 600 accepted $B_1=\hat r=16$ and 156 accepted
+$B_1=\hat r=32$. \Cref{tab:sensitivity_draws} gives the realized
+budgets. The cap of 2000 draws reduced the requested budget for
+$200+156=356$ fits. At $C'=5/3$ and $1.875$, all 21 trials reached
+the cap for every $C$. For each of the other four multipliers, the
+numbers of capped fits were $16,4,2,2,1,1$ in increasing order of $C$.
+In the separate uncapped check of (4.4)--(4.5),
+the first stage accepted $B_1=32$ in 16 trials and $B_1=64$ in
+five trials for each $\delta$.
+
+\begin{table}[tbp]
+\centering
+\caption{Actual batch sizes $B$ and draw counts $T$ for
+\Cref{fig:sensitivity_fs_rank,fig:sensitivity}. Each column represents
+100 fits with $\hat r=16$ and 26 fits with $\hat r=32$.
+Every entry equal to 2000 in a row for $T$ reached the cap.}
+\label{tab:sensitivity_draws}
+\small
+\begin{tabular}{cc|rrrrrr}
+\hline
+$\hat r$ & $C'$ & $1$ & $1.125$ & $1.25$ & $1.5$ & $5/3$ & $1.875$\\ \hline
+16 & $B$ & 16 & 18 & 20 & 24 & 27 & 30\\
+   & $T$ & 172 & 275 & 439 & 1123 & 2000 & 2000\\
+32 & $B$ & 32 & 36 & 40 & 48 & 54 & 60\\
+   & $T$ & 2000 & 2000 & 2000 & 2000 & 2000 & 2000\\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Classical RANSAC.}
+A hypothesis uses a random ordering of the observations and takes
+successive columns until they span the supplied dimension. The code
+records both the number of hypotheses and the distribution of the
+number of columns used per hypothesis. The supplied dimension is
+$r^\star+1$ for the left panel of Figure~1 and $r^\star$ elsewhere.
+In the noiseless comparisons the angular tolerance is $10^{-7}$
+radians, and we stop when the consensus contains a strict majority.
+In the noisy panel the tolerance is $0.1$ radians. We retain the largest
+consensus and stop early only on unanimous agreement. All 100 noisy
+fits used the full budget of $10{,}000$ hypotheses. The noiseless fits
+used 1--513 hypotheses in Table~1, 1--98 in the left panel of
+Figure~1, and 1--184 in the right panel. None reached the respective
+limits of $200{,}000$ and $2{,}000{,}000$ hypotheses. The corresponding
+numbers of columns drawn per hypothesis were 10--28, 3--65 and 2--50.
+The middle panel used ten columns per hypothesis.
+At $r^\star=50$, classical RANSAC used 30--1677 hypotheses per fit
+and 50--63 columns per hypothesis.
+
+\paragraph{Other methods.}
+STE, FMS, GGD and RPCA use all $n$ observations per update and a
+supplied rank of ten in Table~1 and five in Table~2. We use stopping
+tolerances $10^{-8}$ and $10^{-4}$, respectively. STE uses
+$\gamma=10^{-3}$. FMS uses $p=1$ and a divisor floor of $10^{-10}$.
+GGD starts with step size $1/d$ and halves it every 20 iterations.
+RPCA uses AltProj with $\beta=1/\sqrt{\max(d,n)}$. RF uses rank ten
+and samples $d=100$ columns without replacement at each iteration,
+with relative tolerance $10^{-8}$. \Cref{tab:baseline_iterations}
+reports the observed counts. The video counts refer to one fit
+per method on the first 3600 frames.
+
+\begin{table}[tbp]
+\centering
+\caption{Iterations and cap hits for the competing methods. Table~1
+has 180 fits per method. For RPCA, the Table~1 range is across all
+rank stages. The first two stages used 28--45 iterations each and the
+other eight used 27--45. A fit reaches the cap if any stage uses the
+full allowance. Table~2 gives counts at each rank stage.}
+\label{tab:baseline_iterations}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr|rrr}
+\hline
+ & \multicolumn{3}{c|}{Table~1} & \multicolumn{3}{c}{Table~2}\\
+Method & Iterations & Cap & Hits & Iterations & Cap & Hits\\ \hline
+STE  & 1--9   & 200 & 0 & 5 & 100 & 0\\
+FMS  & 1--200 & 200 & 78 & 17 & 100 & 0\\
+GGD  & 1--580 & 1000 & 0 & 142 & 1000 & 0\\
+RPCA & 27--45 & 45 & 35 & 15, 15, 16, 14, 16 & 20 & 0\\
+RF   & 1 & 1000 & 0 & --- & --- & ---\\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Reproduction.}
+Table~1 uses seed $731147$ with stream identifier 4. Figure~1 and the
+additional comparison at $r^\star=50$ use seed $731148$ with separate
+streams for each panel, rank and trial. Figure~2 and the video comparison
+use seed $2025$. The sensitivity study uses seed $20261210$ with stream
+4 for the parameter grid and stream 1 for the sampling-rule check.
+The accompanying \texttt{test/README.md} describes the random streams
+and output files. The JSON records provide the individual iteration
+counts and cap indicators.
+
+\bibliographystyle{siamplain}
+\bibliography{references}
+\end{document}

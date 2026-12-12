@@ -9,7 +9,7 @@
 [Algorithm 4.1](../src/ransac_plus.py) starts with two columns and doubles the batch size until the median residual on the remaining observations is at most the threshold below. It returns a basis for the accepted span. Its dimension can be smaller than the batch size when the sampled columns are linearly dependent.
 
 ```math
-\eta_1 = C\sqrt{\mathrm{tr}(\Sigma_\xi)}, \qquad \hat{r} = \operatorname{rank}(X_B).
+\eta_1 = C\sqrt{\mathrm{tr}(\Sigma_\xi)}, \qquad \hat{r} = \mathrm{rank}(X_B).
 ```
 
 Algorithm 4.2 samples columns uniformly without replacement within each batch. Batches are independent. It applies the threshold in (4.6) to the singular values of the projected batch matrix divided by the square root of the batch size. It selects the smallest admissible rank and keeps the first batch minimizing the next singular value. All two-stage experiments use this rule.

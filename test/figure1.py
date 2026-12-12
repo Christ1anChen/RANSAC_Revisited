@@ -2,7 +2,8 @@
 
 Use --plot-only to draw the saved measurements or --resume to continue a run.
 Each point summarizes 20 paired trials. The timing panel shows both methods'
-interquartile ranges and includes every measured rank.
+interquartile ranges and includes every measured rank. Both methods have the
+same cap in every panel. RANSAC+ uses one clean-batch miss target throughout.
 """
 
 import argparse
@@ -55,23 +56,22 @@ class Experiment:
     coarse_constant: float = 1.35
     batch_multiplier: float = 1.4
     minimum_batch: int = 20
-    noiseless_cap: int = 2_000_000
-    noisy_cap: int = 10_000
+    cap: int = 20_000
+    delta: float = DELTA
     noise_batch_multiplier: float = 1.5
     noise_minimum_batch: int = 20
-    noise_delta: float = 0.001
     runtime_repeats: int = TRIALS
     runtime_batch_multiplier: float = 1.39
     runtime_minimum_batch: int = 16
     runtime_coarse_row_block: int = 256
 
     def batch_settings(self, panel):
-        """Return the multiplier, batch floor and clean-draw miss target."""
+        """Return the panel's batch multiplier and minimum batch size."""
         if panel == "noise":
-            return self.noise_batch_multiplier, self.noise_minimum_batch, self.noise_delta
+            return self.noise_batch_multiplier, self.noise_minimum_batch
         if panel == "runtime":
-            return self.runtime_batch_multiplier, self.runtime_minimum_batch, DELTA
-        return self.batch_multiplier, self.minimum_batch, DELTA
+            return self.runtime_batch_multiplier, self.runtime_minimum_batch
+        return self.batch_multiplier, self.minimum_batch
 
 
 def make_data(panel, value, trial, cfg):
@@ -106,13 +106,12 @@ def isotropic_noise_variance(X):
 def fit_plus(X, panel, cfg, fit, variance):
     """Use the panel's sampling rule for either estimated or known isotropic variance."""
     d, n = X.shape
-    cap = fit["cap"]
-    multiplier, minimum, delta = cfg.batch_settings(panel)
+    multiplier, minimum = cfg.batch_settings(panel)
 
     def plan(coarse_rank):
         batch = max(minimum, ceil(multiplier * coarse_rank))
-        draws = practical_trials(n, floor(cfg.epsilon * n), batch, cap, delta=delta)
-        fit.update(coarse_rank=coarse_rank, batch_size=batch, hypotheses=draws, cap_reached=draws == cap)
+        draws = practical_trials(n, floor(cfg.epsilon * n), batch, cfg.cap, delta=cfg.delta)
+        fit.update(coarse_rank=coarse_rank, batch_size=batch, hypotheses=draws, cap_reached=draws == cfg.cap)
         return batch, draws
 
     trace = d * variance
@@ -123,7 +122,7 @@ def fit_plus(X, panel, cfg, fit, variance):
         trace,
         variance,
         C=cfg.coarse_constant,
-        delta=delta,
+        delta=cfg.delta,
         sampling_plan=plan,
         seed=fit["seed"],
         coarse_row_block=row_block or None,
@@ -143,12 +142,11 @@ def run_trial(task, *, rank_grid=RANKS):
     rank = truth.shape[1]
     n = X.shape[1]
     count_bound = floor(cfg.epsilon * n)
-    cap = cfg.noisy_cap if panel == "noise" else cfg.noiseless_cap
     row = dict(panel=panel, value=value, trial=trial, true_rank=rank, fits={})
     # Alternate the order of timed fits across ranks to reduce ordering effects.
     order = METHODS[::-1] if panel == "runtime" and (rank_grid.index(rank) + trial) % 2 else METHODS
     for method in order:
-        fit = {"seed": seeds[METHODS.index(method)], "cap": cap}
+        fit = {"seed": seeds[METHODS.index(method)], "cap": cfg.cap}
         row["fits"][method] = fit
         timed = panel == "runtime" and hasattr(signal, "SIGALRM")
         if timed:
@@ -163,7 +161,7 @@ def run_trial(task, *, rank_grid=RANKS):
                 U, count, _ = RANSAC(
                     X,
                     supplied_rank,
-                    T_max=cap,
+                    T_max=cfg.cap,
                     threshold=angle,
                     consensus=consensus,
                     seed=fit["seed"],
@@ -250,17 +248,18 @@ def protocol(cfg):
         noise_inputs="Noiseless panels use zero. Noise panel uses the Gaussian-scaled MAD of held-out "
         f"scores on the lower half of the fitted left singular vectors of the first {model.n // 2} observations.",
         repeats={"rank": TRIALS, "noise": TRIALS, "runtime": cfg.runtime_repeats},
-        maximum_hypotheses={"rank": cfg.noiseless_cap, "noise": cfg.noisy_cap, "runtime": cfg.noiseless_cap},
+        maximum_hypotheses=dict.fromkeys(GRIDS, cfg.cap),
         ransac_angle_radians={"noiseless": NOISELESS_ANGLE, "noisy": NOISY_ANGLE},
         ransac_stopping="Strict majority in noiseless panels. Best consensus over the budget in the noise panel.",
         estimator="manuscript",
         plus_minimum_batch=cfg.minimum_batch,
         plus_noisy_minimum_batch=cfg.noise_minimum_batch,
-        clean_batch_miss_target=DELTA,
+        clean_batch_miss_target=cfg.delta,
         plus_coarse_constant=cfg.coarse_constant,
         plus_batch_multiplier=cfg.batch_multiplier,
         plus_noisy_batch_multiplier=cfg.noise_batch_multiplier,
-        plus_noisy_miss_target=cfg.noise_delta,
+        # Preserve the existing trial-file schema with the shared target.
+        plus_noisy_miss_target=cfg.delta,
         plus_budget="B=max(panel minimum,ceil(C' * observed coarse rank)). Use Table 1's finite-population "
         "clean-draw budget with the stated cap and the Stage 2 threshold (4.6).",
         aggregation={

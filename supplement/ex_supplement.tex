@@ -106,11 +106,12 @@ $\tilde r$ left singular vectors of the minimizing batch to recover the
 subspace. All supplemental fits use this spectral selection rule.
 
 Figure~1 uses the same spectral rule and threshold with $n=500$,
-$\epsilon=0.1$, $C=1.35$, and $B=\max\{B_{\min},\lceil C'\hat r\rceil\}$.
-We compute the draw count from $p_B$ as above. The rank panel uses
-$(B_{\min},C')=(20,1.4)$ and the runtime panel uses $(16,1.39)$, both
-with $\delta=0.01$ and a cap of $2{,}000{,}000$ draws. The Gaussian-noise
-panel uses $(20,1.5)$, $\delta=0.001$, and a cap of $10{,}000$ draws.
+$\epsilon=0.1$, $C=1.35$, and $\delta=0.01$ in all three panels.
+We cap both methods at $20{,}000$ hypotheses per fit. For RANSAC+,
+we set $B=\max\{B_{\min},\lceil C'\hat r\rceil\}$ and compute $T$
+from $p_B$ as above with this cap. The pairs $(B_{\min},C')$ are
+$(20,1.4)$, $(20,1.5)$, and $(16,1.39)$ in the left, middle, and
+right panels, respectively.
 
 For the timing experiment, we evaluate the noiseless median in Algorithm~4.1
 by accumulating each held-out observation's squared projection residual over
@@ -405,16 +406,17 @@ errors at $r^\star=10$ and $30$.
 In the middle panel we fix $d=100$ and $r^\star=10$ as in Table~1.
 We add independent $N(0,(\sigma^2/d)I_d)$ noise to each observation,
 with $\sigma^2=10^k$ for $k=-5,-4,-3,-2,-1$. At each noise level,
-19 trials had $B_1=\hat r=32$ and used $B=48$ and $T=1418$.
-The remaining trial had $B_1=\hat r=16$ and used $B=24$ and $T=89$.
+19 trials had $B_1=\hat r=32$ and used $B=48$ and $T=945$.
+The remaining trial had $B_1=\hat r=16$ and used $B=24$ and $T=60$.
 No RANSAC+ fit in Figure~1 reached its draw cap. Neither method
 reached the 24-hour limit per timed fit.
 
 \paragraph{Accuracy at larger ranks.}
 We extended the timing protocol to $r^\star=50$ using 20 additional
-paired trials. At $r^\star=40$ and $50$, both methods recovered the
+paired trials with the same $\delta=0.01$ and cap of $20{,}000$
+hypotheses per method. At $r^\star=40$ and $50$, both methods recovered the
 true subspace in all 20 trials per rank. Median fit times were
-$0.383$ and $2.488$ seconds for RANSAC+ and $1.829$ and $11.176$
+$0.384$ and $2.499$ seconds for RANSAC+ and $1.874$ and $11.267$
 seconds for classical RANSAC, respectively. In all 40 RANSAC+ fits,
 Algorithm~4.1 accepted $B_1=64$ and returned $\hat r=r^\star+2$.
 Neither method reached the draw cap or time limit at these ranks.
@@ -564,10 +566,10 @@ In the noiseless comparisons the angular tolerance is $10^{-7}$
 radians, and we stop when the consensus contains a strict majority.
 In the noisy panel the tolerance is $0.1$ radians. We retain the largest
 consensus and stop early only on unanimous agreement. All 100 noisy
-fits used the full budget of $10{,}000$ hypotheses. The noiseless fits
+fits used the full budget of $20{,}000$ hypotheses. The noiseless fits
 used 1--513 hypotheses in Table~1, 1--98 in the left panel of
 Figure~1, and 1--184 in the right panel. None reached the respective
-limits of $200{,}000$ and $2{,}000{,}000$ hypotheses. The corresponding
+limits of $200{,}000$ and $20{,}000$ hypotheses. The corresponding
 numbers of columns drawn per hypothesis were 10--28, 3--65 and 2--50.
 The middle panel used ten columns per hypothesis.
 At $r^\star=50$, classical RANSAC used 30--1677 hypotheses per fit

@@ -60,7 +60,7 @@ def protocol(cfg, table):
             minimum_batch=cfg.runtime_minimum_batch,
             delta=settings["clean_batch_miss_target"],
             row_block=cfg.runtime_coarse_row_block,
-            cap=cfg.noiseless_cap,
+            cap=cfg.cap,
             timing=settings["timing"],
             exact_threshold=settings["exact_threshold"],
         ),

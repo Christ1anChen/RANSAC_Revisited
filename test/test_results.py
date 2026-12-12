@@ -1,6 +1,7 @@
 """Check the manuscript summaries using the saved trials, without fitting any models."""
 
 import json
+from math import ceil, floor
 import unittest
 
 import numpy as np
@@ -36,6 +37,20 @@ class ManuscriptResultsTest(unittest.TestCase):
         if "sample_size_counts" in stats:
             self.assertEqual(sum(stats["sample_size_counts"].values()), stats["iterations"])
 
+    def check_figure1_budget(self, cfg, panel, plus, vanilla=None):
+        multiplier, minimum = cfg.batch_settings(panel)
+        batch = max(minimum, ceil(multiplier * plus["coarse_rank"]))
+        n = RANK10_MODEL.n
+        draws = practical_trials(n, floor(cfg.epsilon * n), batch, cfg.cap, delta=cfg.delta)
+        self.assertEqual(plus["batch_size"], batch)
+        self.assertEqual(plus["hypotheses"], draws)
+        self.assertEqual(plus["cap"], cfg.cap)
+        self.assertEqual(plus["cap_reached"], draws == cfg.cap)
+        if vanilla is not None:
+            self.check_iterations(vanilla)
+            self.assertEqual(vanilla["cap"], cfg.cap)
+            self.assertEqual(vanilla["iteration_cap"], cfg.cap)
+
     def test_table1_validation(self):
         report = json.loads((RESULTS / "table1.json").read_text())
         cfg, rows = report["protocol"], report["trials"]
@@ -61,9 +76,14 @@ class ManuscriptResultsTest(unittest.TestCase):
     def test_figure1_paired_trials(self):
         report = json.loads((RESULTS / "figure1.json").read_text())
         protocol = report["protocol"]
-        defaults = figure1.protocol(figure1.Experiment())
+        cfg = figure1.Experiment()
+        defaults = figure1.protocol(cfg)
         # SIGALRM availability differs on Windows.
         self.assertEqual(protocol, dict(defaults, runtime_limit_seconds=protocol["runtime_limit_seconds"]))
+        self.assertEqual((cfg.delta, cfg.cap), (0.01, 20_000))
+        self.assertEqual(protocol["maximum_hypotheses"], dict.fromkeys(figure1.GRIDS, cfg.cap))
+        self.assertEqual(protocol["clean_batch_miss_target"], cfg.delta)
+        self.assertEqual(protocol["plus_noisy_miss_target"], cfg.delta)
         self.assertEqual(protocol["ranks"], [2, 10, 20, 30, 40])
         self.assertEqual(protocol["noise_levels"], [1e-5, 1e-4, 1e-3, 1e-2, 1e-1])
         self.assertEqual(protocol["repeats"], dict(rank=20, noise=20, runtime=20))
@@ -96,9 +116,8 @@ class ManuscriptResultsTest(unittest.TestCase):
         for row in trials:
             vanilla, plus = (row["fits"][method] for method in figure1.METHODS)
             self.assertEqual(row["true_rank"], 10 if row["panel"] == "noise" else row["value"])
-            self.check_iterations(vanilla)
+            self.check_figure1_budget(cfg, row["panel"], plus, vanilla)
             self.check_coarse(plus, plus["coarse_rank"])
-            self.assertEqual(plus["cap_reached"], plus["hypotheses"] == plus["cap"])
             self.assertEqual(vanilla["supplied_rank"], row["true_rank"] + (row["panel"] == "rank"))
         summary = figure1.summarize(trials)
         self.assertEqual(summary, report["summary"])
@@ -163,10 +182,9 @@ class ManuscriptResultsTest(unittest.TestCase):
         for row in timed["trials"]:
             self.assertEqual(row["true_rank"], 50)
             self.assertEqual(row["fits"]["RANSAC"]["supplied_rank"], 50)
-            self.check_iterations(row["fits"]["RANSAC"])
             fit = row["fits"]["RANSAC+"]
             self.check_coarse(fit, fit["coarse_rank"])
-            self.assertEqual(fit["cap_reached"], fit["hypotheses"] == cfg.noiseless_cap)
+            self.check_figure1_budget(cfg, "runtime", fit, row["fits"]["RANSAC"])
 
         source = {(r["trial"], r["epsilon"]): r for r in table["trials"] if r["epsilon"] >= 0.30}
         self.assertEqual(len(source), 60)
@@ -194,6 +212,9 @@ class ManuscriptResultsTest(unittest.TestCase):
         self.assertEqual(noise.summarize(fig, grid, checks, reruns), report["summary"])
         original = [r for r in fig["trials"] if r["panel"] == "noise"]
         d = fig["protocol"]["ambient_dimensions"]["noise"]
+        figure_cfg = figure1.Experiment()
+        self.assertEqual(report["protocol"]["figure1_delta"], figure_cfg.delta)
+        self.assertEqual(report["protocol"]["figure1_cap"], figure_cfg.cap)
         for row, check in zip(original, checks, strict=True):
             self.assertEqual((row["trial"], row["value"]), (check["trial"], check["sigma2"]))
             old, known = row["fits"]["RANSAC+"], check["known"]
@@ -202,6 +223,7 @@ class ManuscriptResultsTest(unittest.TestCase):
             self.assertAlmostEqual(known["noise_trace"], check["sigma2"])
             self.assertAlmostEqual(known["noise_op_norm"], check["sigma2"] / d)
             self.check_coarse(known, known["coarse_rank"])
+            self.check_figure1_budget(figure_cfg, "noise", known)
         cfg = grid["protocol"]
         d, n = cfg["model"]["d"], cfg["model"]["n"]
         for row, check in zip(grid["trials"], reruns, strict=True):

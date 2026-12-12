@@ -44,7 +44,7 @@ def figure_trial(row):
         atol=0,
     ):
         raise ValueError(f"Figure 1 data or fit seed changed at trial {trial}, sigma2={sigma2}")
-    known = dict(seed=seed, cap=cfg.noisy_cap)
+    known = dict(seed=seed, cap=cfg.cap)
     basis = figure1.fit_plus(X, "noise", cfg, known, sigma2 / X.shape[0])
     known.update(rank=basis.shape[1], error=projector_error(basis, truth))
     return dict(trial=trial, sigma2=sigma2, known=known)
@@ -181,6 +181,8 @@ def main():
             figure1="figure1.json, noise panel",
             sensitivity="sensitivity.json, SM1 and SM2",
             figure1_seed=fig["protocol"]["seed"],
+            figure1_delta=protocol["clean_batch_miss_target"],
+            figure1_cap=protocol["maximum_hypotheses"]["noise"],
             sensitivity_seed=grid["protocol"]["seed"],
             sensitivity_stream=grid["protocol"]["random_stream"],
             filter_rank=grid["protocol"]["filter_rank"],

@@ -12,7 +12,7 @@ The code implements Algorithms 4.1 and 4.2 of the revised manuscript. Numbering 
 
 [![Figure 1 compares RANSAC and RANSAC+ at 10% corruption. The panels show subspace error with an overestimated rank, error under Gaussian noise and runtime as the true rank increases.](test/results/figure1.png)](test/results/figure1.pdf)
 
-*Figure 1. Each point is the median of 20 paired trials. Shading in the runtime panel shows the 25th–75th percentiles.*
+*Figure 1. Each point is the median of 20 paired trials. Both methods have a cap of 20,000 hypotheses per fit in all three panels. RANSAC+ uses δ = 0.01 throughout. Shading in the runtime panel shows the 25th–75th percentiles.*
 
 ## Quick start
 

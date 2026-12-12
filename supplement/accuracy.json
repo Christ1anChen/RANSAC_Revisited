@@ -10,7 +10,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 1065440548209406110,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -27,16 +27,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.305248250020668,
+            "seconds": 2.38154166698223,
             "rank": 50,
             "error": 2.119840879600925e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 12057073943376684810,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 651,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "51": 78,
@@ -55,7 +55,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 39.58798450001632,
+            "seconds": 40.38447316701058,
             "rank": 50,
             "error": 1.200384965660232e-13
           }
@@ -69,9 +69,9 @@
         "fits": {
           "RANSAC": {
             "seed": 4190079942271468474,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 373,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "52": 52,
@@ -90,13 +90,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 23.365938250004547,
+            "seconds": 23.570466375007527,
             "rank": 50,
             "error": 1.2794644762915612e-13
           },
           "RANSAC+": {
             "seed": 3630266554534415702,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -113,7 +113,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4798173749877606,
+            "seconds": 2.5196091249817982,
             "rank": 50,
             "error": 2.229548855651236e-14,
             "probability_any_clean": 0.9900022841053425
@@ -128,7 +128,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 2898228079958634458,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -145,16 +145,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4768678339896724,
+            "seconds": 2.518090375000611,
             "rank": 50,
             "error": 2.6213952932185652e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 10872781772822652922,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 194,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "54": 26,
@@ -173,7 +173,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 12.170968082995387,
+            "seconds": 11.988932832988212,
             "rank": 50,
             "error": 2.5973983911054637e-13
           }
@@ -187,9 +187,9 @@
         "fits": {
           "RANSAC": {
             "seed": 3941672575928197413,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 137,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "57": 3,
@@ -207,13 +207,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 8.863559624995105,
+            "seconds": 8.53407266602153,
             "rank": 50,
             "error": 1.7761923076704993e-13
           },
           "RANSAC+": {
             "seed": 14538394923508617214,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -230,7 +230,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4943762920156587,
+            "seconds": 2.527684708999004,
             "rank": 50,
             "error": 1.3362490707959705e-14,
             "probability_any_clean": 0.9900022841053425
@@ -245,7 +245,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 2614278720828831445,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -262,16 +262,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.5373913749936037,
+            "seconds": 2.5033789580047596,
             "rank": 50,
             "error": 2.9215379511178345e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 3906418113408719680,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 172,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "55": 26,
@@ -288,7 +288,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 10.883132041984936,
+            "seconds": 10.979099958000006,
             "rank": 50,
             "error": 6.842051214999735e-14
           }
@@ -302,9 +302,9 @@
         "fits": {
           "RANSAC": {
             "seed": 1872242322590856410,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 198,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "55": 26,
@@ -323,13 +323,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 12.304676041007042,
+            "seconds": 12.521553291997407,
             "rank": 50,
             "error": 1.900628924119076e-13
           },
           "RANSAC+": {
             "seed": 1780870989626339928,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -346,7 +346,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4779369159950875,
+            "seconds": 2.4681106669886503,
             "rank": 50,
             "error": 1.6084068752177418e-14,
             "probability_any_clean": 0.9900022841053425
@@ -361,7 +361,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 11470412429555119928,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -378,16 +378,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4972002080176026,
+            "seconds": 2.4982015829882585,
             "rank": 50,
             "error": 3.3507408828423346e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 12043819608918943012,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 236,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "56": 19,
@@ -405,7 +405,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 14.66782512498321,
+            "seconds": 14.63574216599227,
             "rank": 50,
             "error": 1.4318751901707172e-13
           }
@@ -419,9 +419,9 @@
         "fits": {
           "RANSAC": {
             "seed": 2771035212338466113,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 30,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "53": 7,
@@ -437,13 +437,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 1.9009604580060113,
+            "seconds": 1.8487528750265483,
             "rank": 50,
             "error": 1.8323971234450225e-12
           },
           "RANSAC+": {
             "seed": 1500791530115753543,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -460,7 +460,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4917513750260696,
+            "seconds": 2.5000032499956433,
             "rank": 50,
             "error": 2.2184496216547003e-14,
             "probability_any_clean": 0.9900022841053425
@@ -475,7 +475,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 8758598244785433703,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -492,16 +492,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4826049999974202,
+            "seconds": 2.4927804159815423,
             "rank": 50,
             "error": 1.522981832032072e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 9628245677914090142,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 167,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "54": 24,
@@ -521,7 +521,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 10.509622791985748,
+            "seconds": 10.596609000000171,
             "rank": 50,
             "error": 2.0848419601552995e-13
           }
@@ -535,9 +535,9 @@
         "fits": {
           "RANSAC": {
             "seed": 14687660649090165873,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 58,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "54": 6,
@@ -553,13 +553,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 3.6723847500106785,
+            "seconds": 3.7408847909828182,
             "rank": 50,
             "error": 1.3544262403645717e-13
           },
           "RANSAC+": {
             "seed": 13538275687491220632,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -576,7 +576,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4934130420151632,
+            "seconds": 2.5161290830001235,
             "rank": 50,
             "error": 2.5338617322641894e-14,
             "probability_any_clean": 0.9900022841053425
@@ -591,7 +591,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 5156752327399265339,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -608,16 +608,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4868434160016477,
+            "seconds": 2.4973231669864617,
             "rank": 50,
             "error": 1.4411479218469475e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 2621332234073309486,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 1677,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "50": 160,
@@ -638,7 +638,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 105.46084912499646,
+            "seconds": 105.97815341601381,
             "rank": 50,
             "error": 9.283969434122068e-13
           }
@@ -652,9 +652,9 @@
         "fits": {
           "RANSAC": {
             "seed": 3955359542631387171,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 48,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "54": 10,
@@ -669,13 +669,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 2.949976042000344,
+            "seconds": 2.952636541973334,
             "rank": 50,
             "error": 1.4812100527714856e-13
           },
           "RANSAC+": {
             "seed": 15231690141065912096,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -692,7 +692,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.51023508401704,
+            "seconds": 2.5079459580010734,
             "rank": 50,
             "error": 1.0421452912977862e-14,
             "probability_any_clean": 0.9900022841053425
@@ -707,7 +707,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 2793714318840510964,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -724,16 +724,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.485107458982384,
+            "seconds": 2.496689082996454,
             "rank": 50,
             "error": 1.8702477748803177e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 17738748678793612438,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 187,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "51": 22,
@@ -751,7 +751,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 11.469191292009782,
+            "seconds": 11.55549216698273,
             "rank": 50,
             "error": 7.545594378617445e-14
           }
@@ -765,9 +765,9 @@
         "fits": {
           "RANSAC": {
             "seed": 15049439372746871255,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 1108,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "57": 54,
@@ -786,13 +786,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 69.82207045797259,
+            "seconds": 69.84388312499505,
             "rank": 50,
             "error": 5.377478193020983e-13
           },
           "RANSAC+": {
             "seed": 15810125249182390727,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -809,7 +809,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4798811250075232,
+            "seconds": 2.4816140000184532,
             "rank": 50,
             "error": 1.5401651058048896e-14,
             "probability_any_clean": 0.9900022841053425
@@ -824,7 +824,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 13205543409807637068,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -841,16 +841,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.5255124579998665,
+            "seconds": 2.508713457995327,
             "rank": 50,
             "error": 2.0389885673976038e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 7619256569869347870,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 114,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "52": 15,
@@ -866,7 +866,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 7.014075624989346,
+            "seconds": 7.01795870900969,
             "rank": 50,
             "error": 2.398846255277134e-13
           }
@@ -880,9 +880,9 @@
         "fits": {
           "RANSAC": {
             "seed": 14295355814054425569,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 720,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "55": 82,
@@ -900,13 +900,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 45.362802042014664,
+            "seconds": 45.294326250004815,
             "rank": 50,
             "error": 7.98426913726415e-14
           },
           "RANSAC+": {
             "seed": 3596171055344020447,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -923,7 +923,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.46687533298973,
+            "seconds": 2.4610091669892427,
             "rank": 50,
             "error": 1.3795238287107658e-14,
             "probability_any_clean": 0.9900022841053425
@@ -938,7 +938,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 4208637371561093685,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -955,16 +955,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.5154899999906775,
+            "seconds": 2.4948247500287835,
             "rank": 50,
             "error": 2.5375626320410807e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 1610239751561756677,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 171,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "55": 24,
@@ -982,7 +982,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 10.75779970898293,
+            "seconds": 10.63838391698664,
             "rank": 50,
             "error": 1.4771134476625963e-12
           }
@@ -996,9 +996,9 @@
         "fits": {
           "RANSAC": {
             "seed": 3344069163595461406,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 83,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "51": 13,
@@ -1017,13 +1017,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 5.2515391659981105,
+            "seconds": 5.200926082994556,
             "rank": 50,
             "error": 7.661205026280343e-14
           },
           "RANSAC+": {
             "seed": 8991127928347960585,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -1040,7 +1040,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4890241250104737,
+            "seconds": 2.494511584023712,
             "rank": 50,
             "error": 2.626700565456906e-14,
             "probability_any_clean": 0.9900022841053425
@@ -1055,7 +1055,7 @@
         "fits": {
           "RANSAC+": {
             "seed": 14445920988650830461,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -1072,16 +1072,16 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.490939958981471,
+            "seconds": 2.504441458004294,
             "rank": 50,
             "error": 1.5900264516435706e-14,
             "probability_any_clean": 0.9900022841053425
           },
           "RANSAC": {
             "seed": 14232015825484379603,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 308,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "50": 34,
@@ -1099,7 +1099,7 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 19.43868512500194,
+            "seconds": 19.34028279199265,
             "rank": 50,
             "error": 1.2898178626060205e-13
           }
@@ -1113,9 +1113,9 @@
         "fits": {
           "RANSAC": {
             "seed": 6828254902275412375,
-            "cap": 2000000,
+            "cap": 20000,
             "iterations": 49,
-            "iteration_cap": 2000000,
+            "iteration_cap": 20000,
             "cap_reached": false,
             "sample_size_counts": {
               "53": 10,
@@ -1131,13 +1131,13 @@
             "supplied_rank": 50,
             "consensus": 450,
             "status": "ok",
-            "seconds": 3.0454545420070644,
+            "seconds": 3.053097166994121,
             "rank": 50,
             "error": 4.645060097483877e-13
           },
           "RANSAC+": {
             "seed": 7642050598819774083,
-            "cap": 2000000,
+            "cap": 20000,
             "coarse_batches": [
               2,
               4,
@@ -1154,7 +1154,7 @@
             "noise_trace": 0.0,
             "noise_op_norm": 0.0,
             "status": "ok",
-            "seconds": 2.4854881250066683,
+            "seconds": 2.499800082994625,
             "rank": 50,
             "error": 2.2889075501483074e-14,
             "probability_any_clean": 0.9900022841053425
@@ -1168,31 +1168,31 @@
       "RANSAC": {
         "min_error": 6.842051214999735e-14,
         "median_error": 1.6287011802209925e-13,
-        "median_seconds": 11.17616166699736,
+        "median_seconds": 11.267296062491369,
         "exact": 20,
         "correct_rank": 20,
         "timeouts": 0,
         "returned": 20,
         "seconds_quartiles": [
-          6.573441510241537,
-          20.42049840625259
+          6.563700552505907,
+          20.39782868774637
         ]
       },
       "RANSAC+": {
         "min_error": 1.0421452912977862e-14,
         "median_error": 2.0794147234992642e-14,
-        "median_seconds": 2.4879337705060607,
+        "median_seconds": 2.4990008329914417,
         "exact": 20,
         "correct_rank": 20,
         "timeouts": 0,
         "returned": 20,
         "seconds_quartiles": [
-          2.4798651875025826,
-          2.4950822710161447
+          2.4940787920131697,
+          2.508137832999637
         ]
       },
       "both_exact": 20,
-      "median_speedup_both_exact": 4.452135896958113
+      "median_speedup_both_exact": 4.507019398401679
     }
   },
   "environment": {
@@ -1227,7 +1227,7 @@
       "minimum_batch": 16,
       "delta": 0.01,
       "row_block": 256,
-      "cap": 2000000,
+      "cap": 20000,
       "timing": "The runtime panel uses serial wall time and one BLAS thread. It includes the full fit and RANSAC+ budget selection. Data generation, error scoring, plotting, and file I/O are outside the timer. Accuracy trials can run in parallel.",
       "exact_threshold": 1e-07
     },

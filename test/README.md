@@ -76,19 +76,23 @@ The other methods also receive rank ten. STE and FMS use at most 200 iterations,
 
 [Script](figure1.py) · [Figure](results/figure1.pdf) · [Individual panels](results/figure1_panels/) · [Trial records](results/figure1.json)
 
-Each point is the **median of 20 paired trials** at ε = 0.10. We use seed 731148 with separate streams by panel, trial, rank and role. RANSAC+ uses C = 1.35. Its second-stage batch size is the larger of the panel minimum and the coarse rank multiplied by C′ and rounded up.
+Each point is the **median of 20 paired trials** at ε = 0.10. We use seed 731148 with separate streams by panel, trial, rank and role.
 
-| Panel | d | Rank given to RANSAC | Minimum batch | C′ | δ | Cap per method |
+**All three panels use a cap of 20,000 hypotheses per method per fit.** RANSAC+ uses C = 1.35 and δ = 0.01 throughout, targeting a 99% chance of drawing at least one all-inlier batch before capping. Its second-stage batch size is the larger of the panel minimum and the coarse rank multiplied by C′ and rounded up.
+
+| Panel | d | Rank given to RANSAC | Minimum batch | C′ | RANSAC hypotheses used | RANSAC+ batches used |
 |---|---:|---|---:|---:|---:|---:|
-| Left | 100 | True rank + 1 | 20 | 1.4 | 0.01 | 2,000,000 |
-| Middle | 100 | 10 | 20 | 1.5 | 0.001 | 10,000 |
-| Right | 10,000 | True rank | 16 | 1.39 | 0.01 | 2,000,000 |
+| Left | 100 | True rank + 1 | 20 | 1.4 | 1–98 | 38–3,490 |
+| Middle | 100 | 10 | 20 | 1.5 | 20,000 | 60 or 945 |
+| Right | 10,000 | True rank | 16 | 1.39 | 1–184 | 24–3,490 |
 
 The left and right panels are noiseless. They vary the true rank over 2, 10, 20, 30 and 40. One inlier eigenvalue remains 0.25 and all other nonzero inlier eigenvalues equal 1.
 
 The **left panel** reports projector error when classical RANSAC receives a rank one above the true value.
 
-The **middle panel** reports projector error at σ² = 10⁻⁵, 10⁻⁴, 10⁻³, 10⁻² and 10⁻¹, pairing trials across levels. We fit the left singular vectors on the first 250 observations and project the other 250 onto the 50 trailing directions. The squared Gaussian-scaled median absolute deviation (MAD) of the pooled scores estimates the per-coordinate variance. RANSAC+ uses this estimate for the operator norm and multiplies it by d for the trace. With an angular tolerance of 0.1 radians, classical RANSAC ran all 10,000 hypotheses in every noisy fit. No other Figure 1 fit reached its cap.
+The **middle panel** reports projector error at σ² = 10⁻⁵, 10⁻⁴, 10⁻³, 10⁻² and 10⁻¹, pairing trials across levels. We fit the left singular vectors on the first 250 observations and project the other 250 onto the 50 trailing directions. The squared Gaussian-scaled median absolute deviation (MAD) of the pooled scores estimates the per-coordinate variance. RANSAC+ uses this estimate for the operator norm and multiplies it by d for the trace.
+
+At each noise level, RANSAC+ used 945 batches of size 48 in 19 trials and 60 batches of size 24 in one trial. Classical RANSAC uses an angular tolerance of 0.1 radians and stops early only on unanimous agreement in the noisy panel. All 100 noisy classical RANSAC fits reached the cap. No other Figure 1 fit reached it.
 
 The **right panel** reports wall time with shading for the 25th–75th percentiles of each method. Fits run serially with one BLAS thread, alternating the method order. Timing includes budget selection and fitting. It excludes data generation, scoring, plotting and file operations. The first-stage median test accumulates noiseless residuals in blocks of 256 rows. All fits enter the timing summary, including the two RANSAC+ rank errors at ranks 10 and 30.
 
@@ -137,5 +141,5 @@ The uncapped reference uses stream 1, n = 2,000, ε = 0.01, C = K = 1, δ = 0.1,
 
 ### Additional checks
 
-- [Accuracy and caps](supplement_accuracy.py) extends the Figure 1 runtime protocol to rank 50 with 20 new paired trials. It replays the 60 Table 1 sampling sequences at 30%, 35% and 40% corruption. Synthetic labels count replacements only after sampling. See the [accuracy records](../supplement/accuracy.json).
+- [Accuracy and caps](supplement_accuracy.py) extends the Figure 1 runtime protocol to rank 50 with 20 paired trials, keeping δ = 0.01 and the 20,000-hypothesis cap. RANSAC+ used 19,338 batches of size 73 in each fit. The script also replays the 60 Table 1 sampling sequences at 30%, 35% and 40% corruption under Table 1's own cap. Synthetic labels count replacements only after sampling. See the [accuracy records](../supplement/accuracy.json).
 - [Noise inputs](supplement_noise.py) pairs all 100 noisy Figure 1 fits and all 756 sensitivity fits with runs using the known noise inputs. It also isolates the effect of the operator multiplier for SM1 and SM2. The paired runs reuse observations and fit seeds. See the [noise records](../supplement/noise.json).

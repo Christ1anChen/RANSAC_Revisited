@@ -1,8 +1,42 @@
 # RANSAC Revisited
 
-Python implementation and experiments for *RANSAC Revisited: An Improved Algorithm for Robust Subspace Recovery under Adversarial and Noisy Corruptions*.
+*An Improved Algorithm for Robust Subspace Recovery under Adversarial and Noisy Corruptions*
 
-[RANSAC+](src/ransac_plus.py) estimates the dimension and an orthonormal basis for a linear subspace. It implements Algorithms 4.1 and 4.2. The [comparison methods](src/competitors.py) are STE, FMS, GGD, RPCA, RandomizedFind and classical RANSAC. Each column of the input matrix is an observation.
+Guixian Chen, Jianhao Ma and Salar Fattahi
+
+[arXiv:2504.09648](https://arxiv.org/abs/2504.09648) · [Quick start](#quick-start) · [Experimental settings](test/README.md) · [Reproduction](#reproduction) · [Citation](#citation) · [MIT license](LICENSE)
+
+[RANSAC+](src/ransac_plus.py) estimates the rank and an orthonormal basis of a linear subspace from noisy observations with outliers. Each column of the input matrix is one observation. The [comparison methods](src/competitors.py) are STE, FMS, GGD, RPCA, RandomizedFind and classical RANSAC.
+
+The code implements Algorithms 4.1 and 4.2 of the revised manuscript. Numbering and experimental settings may differ from arXiv v1.
+
+[![Figure 1 compares RANSAC and RANSAC+ at 10% corruption. The panels show subspace error with an overestimated rank, error under Gaussian noise and runtime as the true rank increases.](test/results/figure1.png)](test/results/figure1.pdf)
+
+*Figure 1. Each point is the median of 20 paired trials. Shading in the runtime panel shows the 25th–75th percentiles.*
+
+## Quick start
+
+From the repository root, use Python 3.12 to install the [pinned dependencies](requirements.txt), run the tests and redraw Figure 1 from its saved trials.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s test
+python test/figure1.py --plot-only
+```
+
+Open `reproduced/figure1.png` to check the output. These commands work without the video dataset. To run a full synthetic experiment, use `python test/figure2.py` and compare `reproduced/figure2.json` with the [saved trials](test/results/figure2.json).
+
+### Fit a subspace to your data
+
+For a matrix `X` of shape `(d, n)`, supply an upper bound `eps` on the fraction of corrupted columns and the trace and operator norm of the noise covariance. Use zero for both noise inputs in the noiseless case.
+
+```python
+from src.ransac_plus import RANSAC_PLUS
+
+basis, rank, seconds = RANSAC_PLUS(X, eps, noise_trace, noise_op_norm, seed=2025)
+```
+
+The columns of `basis` are orthonormal. The default sampling rule follows (4.4)–(4.5) and raises `InsufficientSamplesError` if no batch size is feasible. The [experimental settings](test/README.md#estimator-and-reporting-conventions) describe which experiments use capped budgets.
 
 ## Results
 
@@ -17,15 +51,6 @@ Python implementation and experiments for *RANSAC Revisited: An Improved Algorit
 | Supplementary noise checks | [supplement_noise.py](test/supplement_noise.py) | Estimated and known noise inputs | [Paired trials](supplement/noise.json) |
 
 See [Experimental settings](test/README.md) for the data models, seeds, parameter choices, caps and evaluation protocol. The [supplementary LaTeX source](supplement/ex_supplement.tex) uses the article's shared SIAM files.
-
-## Setup
-
-Run the commands below from the repository root. The saved experiments used Python 3.12. The tests check the estimators and recalculate reported statistics from the saved trials. They do not download video data.
-
-```sh
-python -m pip install -r requirements.txt
-python -m unittest discover -s test
-```
 
 ## Reproduction
 
@@ -56,3 +81,18 @@ python test/supplement_noise.py
 - Table 1 and Figure 1 support `--resume` after an interruption. Run timing experiments one at a time. The Figure 1 and rank-50 timings use one BLAS thread and alternate which method runs first. Times depend on hardware and system load.
 - Section 5 uses the CDnet 2014 *badWeather/snowFall* sequence. The `--download` option fetches and checks the official archive if the sequence is absent. For an existing copy, use `--data-dir /path/to/snowFall`. The raw frames are excluded from version control.
 - The accuracy and noise checks use the saved paper trials by default. To check a fresh run instead, pass `--results-dir reproduced` to both commands and `--sensitivity-dir reproduced/supplement` to the noise check.
+
+## Citation
+
+If you use this code or the saved results, please cite the [paper](https://arxiv.org/abs/2504.09648).
+
+```bibtex
+@article{chen2025ransacrevisited,
+  title   = {{RANSAC} Revisited: An Improved Algorithm for Robust Subspace Recovery under Adversarial and Noisy Corruptions},
+  author  = {Chen, Guixian and Ma, Jianhao and Fattahi, Salar},
+  journal = {arXiv preprint arXiv:2504.09648},
+  year    = {2025},
+  doi     = {10.48550/arXiv.2504.09648},
+  url     = {https://arxiv.org/abs/2504.09648}
+}
+```

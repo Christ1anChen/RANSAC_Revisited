@@ -1,73 +1,141 @@
 # Experimental settings
 
-[Reproduction commands and saved results](../README.md) · [Supplementary material](../supplement/ex_supplement.tex)
+[arXiv:2504.09648](https://arxiv.org/abs/2504.09648) · [Reproduction commands](../README.md#reproduction) · [Saved results](../README.md#results) · [Supplementary source](../supplement/ex_supplement.tex)
+
+[Table 1](#table-1) · [Figure 1](#figure-1) · [Figure 2](#figure-2) · [Table 2 and Figure 3](#table-2-and-figure-3) · [Supplementary material](#supplementary-material)
 
 ## Estimator and reporting conventions
 
-Algorithm 4.1 starts with two columns and doubles the batch size. It compares the median residual on the other observations with $C\sqrt{\operatorname{tr}(\Sigma_\xi)}$. It returns the dimension of the accepted span, $\hat r=\operatorname{rank}(X_B)$. Figure 2 stops at this stage.
+[Algorithm 4.1](../src/ransac_plus.py) starts with two columns and doubles the batch size until the median residual on the remaining observations is at most the threshold below. It returns a basis for the accepted span. Its dimension can be smaller than the batch size when the sampled columns are linearly dependent.
 
-In Algorithm 4.2, each batch is sampled uniformly without replacement. The trials are independent across batches. For a batch of size $B$, the algorithm compares the singular values of $\widehat X_j/\sqrt B$ with the threshold in (4.6), selects the smallest admissible rank and keeps the first minimizing batch. All two-stage experiments use this spectral selection rule.
+```math
+\eta_1 = C\sqrt{\mathrm{tr}(\Sigma_\xi)}, \qquad \hat{r} = \operatorname{rank}(X_B).
+```
 
-The supplementary sampling-rule check uses (4.4)–(4.5). For the practical experiments, write $m=\lfloor n\epsilon\rfloor$ and $p_B=\binom{n-m}{B}/\binom{n}{B}$. The draw count is the smallest positive integer $T$ such that $(1-p_B)^T\leq\delta$, subject to the specified cap. This controls the chance of sampling an all-inlier batch before capping. It does not guarantee recovery. All capped fits enter the reported results. The per-trial JSON records include the tested first-stage batch sizes, the second-stage budgets and cap indicators.
+Algorithm 4.2 samples columns uniformly without replacement within each batch. Batches are independent. It applies the threshold in (4.6) to the singular values of the projected batch matrix divided by the square root of the batch size. It selects the smallest admissible rank and keeps the first batch minimizing the next singular value. All two-stage experiments use this rule.
 
-The subspace error is the spectral norm of the difference of the two orthogonal projectors. It equals one for unequal dimensions. We count a noiseless recovery as exact at error below $10^{-7}$. Table 1 uses $10^{-10}$ for boldface. SM1 separately measures final **rank** recovery.
+The [supplementary reference experiment](#supplementary-material) uses the uncapped sampling rule in (4.4)–(4.5). The practical experiments use the probability of drawing an all-inlier batch of size B. Given n observations and an assumed corruption fraction ε, the target draw count T is the smallest positive integer satisfying
+
+```math
+m = \lfloor n\epsilon \rfloor, \qquad
+p_B = \frac{\binom{n-m}{B}}{\binom{n}{B}}, \qquad
+(1-p_B)^T \leq \delta.
+```
+
+Before capping, the probability of drawing no all-inlier batch is at most δ under this sampling model. A clean draw alone does not guarantee recovery. We include every capped fit in the results. The JSON records distinguish first-stage batch sizes, coarse ranks, second-stage budgets and cap indicators.
+
+**Subspace error** is the spectral norm of the difference between the estimated and true orthogonal projectors. It equals one for unequal ranks. We count a noiseless recovery as exact if the error is below 10⁻⁷. Table 1 uses a stricter cutoff of 10⁻¹⁰ for boldface. SM1 counts how often the final rank is correct.
 
 ## Main synthetic model
 
-[synthetic.py](synthetic.py) generates orthogonal clean and outlier subspaces using a Gaussian QR factorization. Table 1 and Figures 1–2 use $n=500$, $d=100$ and $r^\star=10$ except for the explicit panel changes below. The nonzero clean eigenvalues are nine ones and $0.25$. Both outlier eigenvalues are $5$. The observations in each subspace are independent centered Gaussians. A uniform permutation determines which columns are replaced. Gaussian noise, when present, is added to every column after replacement.
+[synthetic.py](synthetic.py) generates orthogonal inlier and outlier subspaces by Gaussian QR factorization. Table 1 and Figures 1–2 share the following model, with the panel-specific changes listed under [Figure 1](#figure-1).
 
-This model is a selected stress test. Separate pilot trials screened spectra for large errors from STE, FMS, GGD and RF and checked RANSAC+ rank recovery and error under Gaussian noise. The results describe this choice of spectra. All methods use the same observations within each reported trial.
+| Parameter | Value |
+|---|---|
+| Observations and ambient dimension | n = 500, d = 100 |
+| Inlier covariance | Rank 10 with nine eigenvalues of 1 and one of 0.25 |
+| Outlier covariance | Rank 2 with both nonzero eigenvalues equal to 5 |
+| Additive noise | Independent Gaussian noise with variance σ²/d per coordinate, or zero in noiseless trials |
+
+We draw independent centered Gaussian observations in each subspace. A uniform permutation determines which columns to replace. We add noise to all columns after replacement. All methods receive the same observations within a trial.
+
+We selected these spectra as a **stress test**. In separate pilot trials, we looked for large errors from STE, FMS, GGD and RandomizedFind (RF) and checked RANSAC+ rank recovery and error under Gaussian noise. The results describe this choice of spectra.
 
 ### Table 1
 
-[table1.py](table1.py) runs 20 trials at each corruption level from 0% to 40% in steps of 5%. It uses seed 731147 and stream 4. Rates within a trial share clean data, outliers and replacement order. Methods receive distinct random streams keyed by the trial and replacement count. Each entry is the median projector error.
+[Script](table1.py) · [LaTeX table](results/table1.tex) · [Trial records](results/table1.json)
 
-RANSAC+ uses zero noise inputs, $C=1$, $\delta=0.01$ and
+Table 1 reports the median projector error over **20 independent noiseless trials** per corruption level. We use seed 731147 and stream 4. Rates within a trial share clean data, outliers and replacement order. Methods receive distinct random streams keyed by trial and replacement count.
 
-$$
-B=\max\{26,\min(\lceil\hat r/(1-2\epsilon)\rceil,\lceil 2.55\hat r\rceil)\}.
-$$
+RANSAC+ uses zero noise inputs, C = 1 and δ = 0.01. The second-stage batch size is
 
-| Corruption | 0% | 5% | 10% | 15% | 20% | 25% | 30% | 35% | 40% |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Batch size | 26 | 26 | 26 | 26 | 26 | 26 | 30 | 31 | 31 |
-| Draws | 1 | 16 | 75 | 353 | 1,802 | 10,223 | 200,000 | 200,000 | 200,000 |
-| RANSAC+ exact recoveries | 20 | 20 | 20 | 20 | 20 | 20 | 17 | 2 | 0 |
+```math
+B = \max\left(26,\ \min\left(
+  \left\lceil \frac{\hat{r}}{1-2\epsilon} \right\rceil,
+  \left\lceil 2.55\hat{r} \right\rceil
+\right)\right).
+```
 
-Both RANSAC methods have a cap of 200,000 hypotheses. RANSAC+ reached it in every fit at 30%, 35% and 40%. Classical RANSAC never reached it. It receives the true rank, uses an angular tolerance of $10^{-7}$ radians and stops at a strict majority.
+| Corruption | RANSAC+ batch size | Draws per fit | Exact recoveries |
+|---:|---:|---:|---:|
+| 0% | 26 | 1 | 20/20 |
+| 5% | 26 | 16 | 20/20 |
+| 10% | 26 | 75 | 20/20 |
+| 15% | 26 | 353 | 20/20 |
+| 20% | 26 | 1,802 | 20/20 |
+| 25% | 26 | 10,223 | 20/20 |
+| 30% | 30 | 200,000 | 17/20 |
+| 35% | 31 | 200,000 | 2/20 |
+| 40% | 31 | 200,000 | 0/20 |
 
-The other methods also receive rank ten. STE and FMS use at most 200 iterations, GGD uses 1,000, and RPCA uses 45 per rank. Their stopping tolerance is $10^{-8}$. RF uses the fixed-rank implementation, tolerance $10^{-8}$ and at most 1,000 samples of 100 columns. The data span at most 12 dimensions, outside RF's full-rank assumption. The JSON lists all parameters and actual iteration counts.
+Both RANSAC methods have a cap of 200,000 hypotheses. RANSAC+ reached it in every fit at 30%, 35% and 40%. Classical RANSAC never reached it. It receives the true rank, uses an angular tolerance of 10⁻⁷ radians and stops at a strict majority.
+
+The other methods also receive rank ten. STE and FMS use at most 200 iterations, GGD uses 1,000 and RPCA uses 45 per rank. Their stopping tolerance is 10⁻⁸. RF uses the fixed-rank implementation, tolerance 10⁻⁸ and at most 1,000 samples of 100 columns. The data span at most 12 dimensions, outside RF's full-rank assumption. The trial records list the parameters and actual iteration counts.
 
 ### Figure 1
 
-[figure1.py](figure1.py) uses seed 731148, separate streams by panel, trial, rank and role, and 20 paired trials per point. All panels use $\epsilon=0.10$, $C=1.35$ and $B=\max(B_{\min},\lceil C'\hat r\rceil)$. The left and right panels are noiseless. They vary the rank over 2, 10, 20, 30 and 40 and retain one clean eigenvalue of $0.25$ and unit variance in the remaining directions.
+[Script](figure1.py) · [Figure](results/figure1.pdf) · [Individual panels](results/figure1_panels/) · [Trial records](results/figure1.json)
 
-| Panel | Ambient dimension | Rank given to RANSAC | Minimum batch | $C'$ | $\delta$ | Cap per method |
+Each point is the **median of 20 paired trials** at ε = 0.10. We use seed 731148 with separate streams by panel, trial, rank and role. RANSAC+ uses C = 1.35. Its second-stage batch size is the larger of the panel minimum and the coarse rank multiplied by C′ and rounded up.
+
+| Panel | d | Rank given to RANSAC | Minimum batch | C′ | δ | Cap per method |
 |---|---:|---|---:|---:|---:|---:|
-| Left | 100 | $r^\star+1$ | 20 | 1.4 | 0.01 | 2,000,000 |
+| Left | 100 | True rank + 1 | 20 | 1.4 | 0.01 | 2,000,000 |
 | Middle | 100 | 10 | 20 | 1.5 | 0.001 | 10,000 |
-| Right | 10,000 | $r^\star$ | 16 | 1.39 | 0.01 | 2,000,000 |
+| Right | 10,000 | True rank | 16 | 1.39 | 0.01 | 2,000,000 |
 
-The first two panels report median projector errors. The middle panel pairs each trial across $\sigma^2=10^{-5},10^{-4},10^{-3},10^{-2},10^{-1}$ with covariance $(\sigma^2/d)I_d$. The lower 50 left singular vectors fitted on the first 250 observations give the directions for the remaining 250 observations. With $\hat v$ the squared Gaussian-scaled median absolute deviation (MAD) of the pooled scores, RANSAC+ uses $d\hat v$ and $\hat v$ as the trace and operator norm. Classical RANSAC uses 0.1 radians and ran all 10,000 hypotheses in every noisy fit. No other Figure 1 fit reached its cap.
+The left and right panels are noiseless. They vary the true rank over 2, 10, 20, 30 and 40. One inlier eigenvalue remains 0.25 and all other nonzero inlier eigenvalues equal 1.
 
-The right panel shows median wall times with the 25th–75th percentiles for each method. Fits run serially with one BLAS thread. Timing includes parameter-dependent budget selection and fitting and excludes data generation, scoring, plotting and file operations. The first-stage median test accumulates noiseless residuals in blocks of 256 rows. All timed fits are included, including the two RANSAC+ rank errors at ranks 10 and 30.
+The **left panel** reports projector error when classical RANSAC receives a rank one above the true value.
+
+The **middle panel** reports projector error at σ² = 10⁻⁵, 10⁻⁴, 10⁻³, 10⁻² and 10⁻¹, pairing trials across levels. We fit the left singular vectors on the first 250 observations and project the other 250 onto the 50 trailing directions. The squared Gaussian-scaled median absolute deviation (MAD) of the pooled scores estimates the per-coordinate variance. RANSAC+ uses this estimate for the operator norm and multiplies it by d for the trace. With an angular tolerance of 0.1 radians, classical RANSAC ran all 10,000 hypotheses in every noisy fit. No other Figure 1 fit reached its cap.
+
+The **right panel** reports wall time with shading for the 25th–75th percentiles of each method. Fits run serially with one BLAS thread, alternating the method order. Timing includes budget selection and fitting. It excludes data generation, scoring, plotting and file operations. The first-stage median test accumulates noiseless residuals in blocks of 256 rows. All fits enter the timing summary, including the two RANSAC+ rank errors at ranks 10 and 30.
 
 ### Figure 2
 
-[figure2.py](figure2.py) uses seed 2025, $C=2$ and the known trace $\operatorname{tr}(\Sigma_\xi)=\sigma^2$. Each cell is the mean of $\hat r/r^\star$ over 20 trials. Trials share observations and draws across the 66 cells. The JSON separates accepted batch sizes from the returned ranks.
+[Script](figure2.py) · [Figure](results/figure2.pdf) · [Trial records](results/figure2.json)
+
+Figure 2 runs Algorithm 4.1 alone with seed 2025, C = 2 and the known noise trace σ². Each cell shows the **mean ratio of coarse rank to true rank over 20 trials**. The true rank is 10. Corruption ranges from 0% to 45% in steps of 5%, plus 49%. The six noise levels are zero and the five nonzero levels in Figure 1.
+
+Within each trial, all 66 cells share the underlying observations, replacement order, noise draws and estimator draws. The JSON records the accepted batch size separately from the returned rank. The saved cell means range from 1.00 to 2.64. None of the 1,320 fits returned a rank below 10.
 
 ## Table 2 and Figure 3
 
-[section5.py](section5.py) reads the [CDnet snowFall sequence](https://changedetection.vitalab.usherbrooke.ca/static/dataset/badWeather/snowFall.zip). It fits frames 1–3,600 at native resolution in grayscale without centering, using the full frame span for STE, FMS, GGD and RANSAC+. RPCA thresholds the original pixel entries. All four competitors receive rank five.
+[Script](section5.py) · [LaTeX table](results/table2.tex) · [Figure](results/figure3.pdf) · [Scores and timings](results/table2.json) · [Frame counts](results/table2_counts.npz)
 
-RANSAC+ estimates a diagonal noise covariance by temporal pixelwise MAD on 200 frames drawn with seed 2025. Fit seeds are 2026–2030 in the order shown in Table 2. With $C=1.15$, $C'=5$, $\epsilon=0.4$ and $\delta=0.01$, the fit returned coarse rank 4 and final rank 1. It used 130,488 batches of size 20, below the cap of 1,000,000. The corruption parameter controls the budget. The video is an empirical application outside the theoretical model.
+### Data and fitting
 
-All methods threshold absolute reconstruction residuals at six times the Gaussian-scaled framewise MAD and apply a square $7\times7$ opening. Calibration first selected the RANSAC+ parameters and then the common detector by pooled RANSAC+ F-measure on frames 800, 810, …, 2,190. The 140 calibration frames include frame 900 in Figure 3 and are part of the reported 2,801 annotated frames (800–3,600). This includes background-only frames. Scores pool counts in the spatial ROI using labels 255 and 0 and ignoring 50, 85 and 170. The saved NPZ records the frame IDs, method order, count order and pixel counts.
+We use frames 1–3,600 of the [CDnet snowFall sequence](https://changedetection.vitalab.usherbrooke.ca/static/dataset/badWeather/snowFall.zip) at native resolution (720 × 480), in grayscale without centering. STE, FMS, GGD and RANSAC+ use the full frame span with intensities divided by 255. RPCA operates in the original pixel units. All four competitors receive rank five. Fit seeds are 2026–2030 in Table 2 order.
 
-Table 2 reports a single fit time per method. It excludes frame loading, common preprocessing, noise estimation, calibration, mask generation and scoring. The raw video is downloaded separately.
+For **RANSAC+**, we estimate a diagonal noise covariance by temporal pixelwise MAD on 200 frames sampled with seed 2025. With C = 1.15, C′ = 5, ε = 0.4 and δ = 0.01, the fit returned coarse rank 4 and final rank 1. It used 130,488 batches of size 20, below the cap of 1,000,000. Here ε controls the budget. This video application falls outside the column-contamination and Gaussian-noise model.
+
+### Detection and evaluation
+
+All methods threshold absolute reconstruction residuals at six times the Gaussian-scaled framewise MAD and apply a 7 × 7 square opening. We selected the RANSAC+ parameters first and then the common detector by pooled RANSAC+ F-measure on frames 800, 810, …, 2,190. These 140 calibration frames include frame 900 in Figure 3 and contribute to the reported scores.
+
+We evaluate **all 2,801 annotated frames** from 800 through 3,600, including 870 with foreground and 1,931 with background only. We pool pixel counts inside the spatial region of interest using label 255 for foreground and 0 for background. We ignore labels 50, 85 and 170. The NPZ file records frame IDs, method order, count order and pixel counts.
+
+Table 2 reports one fit time per method. It excludes frame loading, common preprocessing, noise estimation, calibration, mask generation and scoring.
 
 ## Supplementary material
 
-- [Sensitivity and sampling](supplement_sensitivity.py) uses seed 20261210, stream 4, and 21 paired trials on the six-by-six grid. The sensitivity model retains unit inlier variances, outlier variances 10, $n=500$, $d=100$, $\epsilon=0.2$ and $\sigma^2=0.01$. A projected MAD estimate removes 50 leading directions and uses the factor $(1+\sqrt{d/n})^2$ for the operator input. The practical cap is 2,000 draws. SM1 shows the median coarse rank and final rank recovery count. SM2 reports the median projector error and its quartiles. The uncapped reference uses stream 1, $n=2000$, $\epsilon=0.01$, $C=K=1$ and the known noise inputs.
-- [Accuracy and caps](supplement_accuracy.py) extends the Figure 1 runtime protocol to rank 50 with 20 new paired trials. It replays the 60 Table 1 sampling sequences at 30%, 35% and 40% corruption. Synthetic labels are used only to count replacements after sampling.
-- [Noise inputs](supplement_noise.py) pairs all 100 noisy Figure 1 fits and all 756 sensitivity fits with the generating noise inputs. It also isolates the effect of the operator multiplier for SM1 and SM2. The paired runs reuse observations and fit seeds.
+### Figures SM1 and SM2
+
+[Script](supplement_sensitivity.py) · [SM1](../supplement/Pictures_folder/ransac+_2d_sensitivity_fs_rank_.png) · [SM2](../supplement/Pictures_folder/ransac+_2d_sensitivity_error_.png) · [Trial records](../supplement/sensitivity.json)
+
+The sensitivity study uses **21 paired trials per cell**, seed 20261210 and stream 4. The model has n = 500, d = 100, true rank 10, outlier rank 2, ε = 0.2 and σ² = 0.01. All nonzero inlier eigenvalues equal 1 and both nonzero outlier eigenvalues equal 10.
+
+| Parameter | Values |
+|---|---|
+| First-stage constant C | 2, 2.5, 3, 4, 5, 6 |
+| Second-stage multiplier C′ | 1, 1.125, 1.25, 1.5, 5/3, 1.875 |
+
+Projected MAD removes the 50 leading directions and uses the factor (1 + √(d/n))² for the operator norm estimate. The second-stage batch size equals C′ times the coarse rank, rounded up. With δ = 0.01, 356 of 756 fits reached the 2,000-draw cap. SM1 shows the median coarse rank and the number of correct final ranks. SM2 reports the median projector error and its quartiles across all trials.
+
+The uncapped reference uses stream 1, n = 2,000, ε = 0.01, C = K = 1, δ = 0.1, 0.01 or 0.001, and the known noise trace and operator norm.
+
+### Additional checks
+
+- [Accuracy and caps](supplement_accuracy.py) extends the Figure 1 runtime protocol to rank 50 with 20 new paired trials. It replays the 60 Table 1 sampling sequences at 30%, 35% and 40% corruption. Synthetic labels count replacements only after sampling. See the [accuracy records](../supplement/accuracy.json).
+- [Noise inputs](supplement_noise.py) pairs all 100 noisy Figure 1 fits and all 756 sensitivity fits with runs using the known noise inputs. It also isolates the effect of the operator multiplier for SM1 and SM2. The paired runs reuse observations and fit seeds. See the [noise records](../supplement/noise.json).

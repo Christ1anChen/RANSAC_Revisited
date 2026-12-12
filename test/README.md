@@ -4,6 +4,8 @@
 
 [Table 1](#table-1) · [Figure 1](#figure-1) · [Figure 2](#figure-2) · [Table 2 and Figure 3](#table-2-and-figure-3) · [Baseline iterations](#baseline-iterations) · [Supplementary material](#supplementary-material)
 
+Run `python test/report.py` from the repository root to recompute the comparisons below from the saved trials. The [script](report.py) uses the same trial IDs and fit seeds to pair the estimated and known noise inputs. It reads the original pixel counts for Table 2.
+
 ## Estimator and reporting conventions
 
 [Algorithm 4.1](../src/ransac_plus.py) starts with two columns and doubles the batch size until the median residual on the remaining observations is at most the threshold below. It returns a basis for the accepted span. Its dimension can be smaller than the batch size when the sampled columns are linearly dependent.
@@ -12,7 +14,14 @@
 \eta_1 = C\sqrt{\mathrm{tr}(\Sigma_\xi)}, \qquad \hat{r} = \mathrm{rank}(X_B).
 ```
 
-Algorithm 4.2 samples columns uniformly without replacement within each batch. Batches are independent. It applies the threshold in (4.6) to the singular values of the projected batch matrix divided by the square root of the batch size. It selects the smallest admissible rank and keeps the first batch minimizing the next singular value. All two-stage experiments use this rule.
+Algorithm 4.2 samples columns uniformly without replacement within each batch. Batches are independent. For a projected batch of size B, [the code](../src/ransac_plus.py) compares the normalized singular values below with the threshold in (4.6).
+
+```math
+s_{k,j} = \frac{\sigma_k(\widehat X_j)}{\sqrt B}, \qquad
+s_{k,j}^2 = \lambda_k\!\left(\frac{1}{B}\widehat X_j\widehat X_j^\top\right).
+```
+
+It selects the smallest admissible rank and keeps the first batch minimizing the next singular value. All two-stage experiments use this rule, including those with capped budgets and estimated noise inputs.
 
 The [supplementary reference experiment](#supplementary-material) uses the uncapped sampling rule in (4.4)–(4.5). The practical experiments use the probability of drawing an all-inlier batch of size B. Given n observations and an assumed corruption fraction ε, the target draw count T is the smallest positive integer satisfying
 
@@ -22,7 +31,9 @@ p_B = \frac{\binom{n-m}{B}}{\binom{n}{B}}, \qquad
 (1-p_B)^T \leq \delta.
 ```
 
-Before capping, the probability of drawing no all-inlier batch is at most δ under this sampling model. A clean draw alone does not guarantee recovery. We include every capped fit in the results. The JSON records distinguish first-stage batch sizes, coarse ranks, second-stage budgets and cap indicators.
+Here δ controls the chance of missing all clean batches before capping, provided a clean batch is possible. A clean draw alone does not guarantee recovery. The practical values of C, C′ and n were chosen empirically. Even when (4.4)–(4.5) yield a feasible budget, the other assumptions of the theorems still need to hold for the bounds to apply.
+
+We include every capped fit. In the two-stage trial records, `coarse_batches` lists the first-stage sample sizes and `coarse_rank` gives the dimension of the accepted span. The second-stage draw count is `plus_trials` in Table 1, `hypotheses` in Figure 1 and Table 2, and `draws` in the sensitivity study. The flag `cap_reached` means the iteration count equaled the cap. The sensitivity study also records `cap_binding`, which means the uncapped target exceeded the cap.
 
 **Subspace error** is the spectral norm of the difference between the estimated and true orthogonal projectors. It equals one for unequal ranks. We count a noiseless recovery as exact if the error is below 10⁻⁷. Table 1 uses a stricter cutoff of 10⁻¹⁰ for boldface. SM1 counts how often the final rank is correct.
 
@@ -71,6 +82,8 @@ B = \max\left(26,\ \min\left(
 Both RANSAC methods have a cap of 200,000 hypotheses. RANSAC+ reached it in every fit at 30%, 35% and 40%. Classical RANSAC never reached it. It receives the true rank, uses an angular tolerance of 10⁻⁷ radians and stops at a strict majority.
 
 Stage 1 accepted 16 columns in 157 of the 180 fits and 32 in the remaining 23. In the 60 capped fits the sampled columns spanned the joint 12-dimensional space. The [cap diagnostic](supplement_accuracy.py) replays the original draws and uses the replacement labels only after fitting. The [diagnostic records](../supplement/accuracy.json) give the number of clean draws and the smallest inlier count in each run.
+
+At 40% corruption, only two trials included an all-inlier batch. These same trials also contained batches with just seven and six inliers, respectively. Since the outliers span at most two dimensions, those batches had rank at most nine and eight. In the noiseless case, Stage 2 selects a batch of minimum rank, so it passed over the rank-ten all-inlier batch in both trials. The cap alone therefore cannot explain the failures.
 
 The other methods also receive rank ten. The data span at most 12 dimensions, outside RF's full-rank assumption. See [baseline iterations](#baseline-iterations) for the stopping rules and counts.
 

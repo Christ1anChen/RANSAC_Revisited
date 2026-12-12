@@ -7,7 +7,6 @@ The second stage uses the spectral rule and threshold (4.6).
 """
 
 from math import ceil, exp, floor, log, log1p, sqrt
-from operator import index
 from time import perf_counter
 
 import numpy as np
@@ -39,12 +38,16 @@ def _data(X):
 
 
 def _positive_integer(value, name):
-    if isinstance(value, (bool, np.bool_)):
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < 1:
         raise ValueError(f"{name} must be a positive integer")
-    value = index(value)
-    if value < 1:
-        raise ValueError(f"{name} must be a positive integer")
-    return value
+    return int(value)
+
+
+def _check_noise(noise_trace, noise_op_norm=0.0):
+    if not np.isfinite(noise_trace) or noise_trace < 0:
+        raise ValueError("noise_trace must be finite and nonnegative")
+    if not np.isfinite(noise_op_norm) or not 0 <= noise_op_norm <= noise_trace:
+        raise ValueError("noise_op_norm must be finite and between zero and noise_trace")
 
 
 def _check_sampling(eps, delta, K):
@@ -79,7 +82,7 @@ def sampling_budget(n, coarse_rank, eps, *, delta=0.01, K=1.0):
         if log(trials) <= log_limit:
             return B, trials
     raise InsufficientSamplesError(
-        f"No batch satisfies (4.5) for n={n}, coarse rank={coarse_rank}, " f"eps={eps}, delta={delta}, K={K}"
+        f"No batch satisfies (4.5) for n={n}, coarse rank={coarse_rank}, eps={eps}, delta={delta}, K={K}"
     )
 
 
@@ -106,8 +109,6 @@ def _noiseless_median_vote(X, V, held_out, point_norms, rtol, row_block):
 
 
 def _coarse_basis(X, noise_trace, C, rng, row_block=None, stats=None):
-    if not np.isfinite(noise_trace) or noise_trace < 0:
-        raise ValueError("noise_trace must be finite and nonnegative")
     if not np.isfinite(C) or C <= 0:
         raise ValueError("C must be finite and positive")
     d, n = X.shape
@@ -163,11 +164,14 @@ def _coarse_basis(X, noise_trace, C, rng, row_block=None, stats=None):
 
 def coarse_stage(X, noise_trace, *, C=1.0, seed=None, coarse_row_block=None, stats=None):
     """Run Algorithm 4.1 alone. The coarse rank is the returned basis's column count."""
+    _check_noise(noise_trace)
     return _coarse_basis(_data(X), noise_trace, C, np.random.default_rng(seed), coarse_row_block, stats)
 
 
 def fine_threshold(noise_trace, noise_op_norm, batch_size):
     """Return the threshold in (4.6) for singular values scaled by 1/sqrt(B)."""
+    _check_noise(noise_trace, noise_op_norm)
+    batch_size = _positive_integer(batch_size, "batch_size")
     return min(
         (1 + sqrt(3 / 10)) * sqrt(noise_op_norm) + sqrt(noise_trace / batch_size), sqrt(2) * sqrt(noise_trace)
     )
@@ -179,10 +183,12 @@ def _fine_basis(projected, B, trials, eta2, rng, input_eps):
     minima = np.full(coarse_rank + 1, np.inf)
     best_indices = np.empty((coarse_rank + 1, B), dtype=np.intp)
     rtol = max(input_eps, max(coarse_rank, B) * np.finfo(float).eps)
+    normalizer = sqrt(B)
     spectrum = np.zeros(coarse_rank + 1)  # The last entry is the paper's sentinel.
     for _ in range(trials):
         sampled = rng.choice(n, B, replace=False)
-        spectrum[:-1] = linalg.svdvals(projected[:, sampled], check_finite=False) / sqrt(B)
+        # The squared values are the eigenvalues of the batch covariance X_j X_j.T / B.
+        spectrum[:-1] = linalg.svdvals(projected[:, sampled], check_finite=False) / normalizer
         spectrum[spectrum <= rtol * spectrum[0]] = 0.0
         improved = spectrum < minima
         minima[improved] = spectrum[improved]
@@ -226,22 +232,28 @@ def RANSAC_PLUS(
     coarse_row_block optionally evaluates the existing zero-noise Stage 1
     median test in blocks of ambient coordinates, stopping once enough
     residuals are provably positive. It has no effect with positive noise.
-    Pass a dictionary as stats to record the actual sequence of tested
-    Stage 1 batch sizes. The rank of a sampled matrix can be smaller.
+    Pass a dictionary as stats to record coarse_batches, ambient_fallback,
+    coarse_rank, batch_size and draws. The rank of the accepted matrix can
+    be smaller than its batch size. The stage 2 budget is recorded only
+    when a feasible batch size and draw count have been chosen.
     A seed may be an integer or a NumPy Generator.
     """
     start = perf_counter()
     X = _data(X)
     _check_sampling(eps, delta, K)
-    if not np.isfinite(noise_op_norm) or not 0 <= noise_op_norm <= noise_trace:
-        raise ValueError("noise_op_norm must be finite and between zero and noise_trace")
+    _check_noise(noise_trace, noise_op_norm)
     if sampling_plan is not None and (n_trials is not None or batch_size is not None):
         raise ValueError("Provide sampling_plan or an explicit budget")
     if batch_size is not None and n_trials is None:
         raise ValueError("An explicit batch_size requires n_trials")
     rng = np.random.default_rng(seed)
+    if stats is not None:
+        # A failed fit must not inherit an earlier fit's rank or sampling budget.
+        stats.update(coarse_rank=None, batch_size=None, draws=None)
     V = _coarse_basis(X, noise_trace, C, rng, coarse_row_block, stats)
     coarse_rank = V.shape[1]
+    if stats is not None:
+        stats["coarse_rank"] = coarse_rank
     if coarse_rank == 0:
         raise ValueError("Stage 2 requires a nonzero coarse rank (Algorithm 4.2, line 1)")
 
@@ -264,6 +276,8 @@ def RANSAC_PLUS(
         if B > n:
             raise InsufficientSamplesError(f"Stage 2 needs {B} samples per batch but only {n} exist")
 
+    if stats is not None:
+        stats.update(batch_size=B, draws=trials)
     projected = np.empty((coarse_rank, n))
     for block in _blocks(X):
         projected[:, block] = V.T @ X[:, block]

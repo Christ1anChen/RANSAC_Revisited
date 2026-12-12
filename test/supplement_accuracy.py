@@ -11,7 +11,9 @@ from experiment_utils import (
     RESULTS,
     clean_draw_chance,
     configure_threads,
+    index_records,
     numerical_environment,
+    practical_trials,
     run_tasks,
     write_json,
 )
@@ -25,6 +27,8 @@ import figure1
 import table1
 from src.ransac_plus import coarse_stage
 from synthetic import RANK10_MODEL
+
+REPLAY_LEVELS = tuple(eps for eps in table1.EPSILONS if eps >= 0.30)
 
 
 def rank50(cfg):
@@ -70,7 +74,7 @@ def protocol(cfg, table):
             cap=table1.CAP,
             exact_threshold=table["protocol"]["threshold"],
             setting=table["protocol"]["setting"],
-            epsilon=[eps for eps in table1.EPSILONS if eps >= 0.30],
+            epsilon=list(REPLAY_LEVELS),
             diagnostics="Replay the uniform draws with the original seeds. Replacement labels are used only after fitting.",
         ),
     )
@@ -85,7 +89,7 @@ def replay_batches(row):
     mask[indices] = True
     rng = np.random.default_rng(int(seeds[table1.METHODS.index("RANSAC+")]))
     stats = {}
-    V = coarse_stage(X, 0.0, seed=rng, stats=stats)
+    V = coarse_stage(X, 0.0, C=table1.COARSE_CONSTANT, seed=rng, stats=stats)
     saved = row["work"]["RANSAC+"]
     if (V.shape[1], stats["coarse_batches"]) != (row["coarse_rank"], saved["coarse_batches"]):
         raise ValueError(f"Stage 1 replay disagrees with Table 1, trial {trial}, epsilon {eps}")
@@ -116,14 +120,17 @@ def replay_batches(row):
     )
 
 
-def table1_checks(report, workers):
-    """Replay the three highest corruption levels, including every capped run."""
-    levels = [eps for eps in table1.EPSILONS if eps >= 0.30]
-    rows = [r for r in report["trials"] if r["epsilon"] in levels]
-    keys = {(r["trial"], r["epsilon"]) for r in rows}
-    if len(keys) != len(rows) or keys != {(i, e) for i in range(table1.REPEATS) for e in levels}:
-        raise ValueError("The high-corruption Table 1 trials are incomplete or duplicated.")
-    return list(run_tasks(replay_batches, rows, workers))
+def replay_rows(report):
+    """Check the replay inputs before starting the long rank-50 timing run."""
+    rows = [r for r in report["trials"] if r["epsilon"] in REPLAY_LEVELS]
+    expected = {(i, e) for i in range(table1.REPEATS) for e in REPLAY_LEVELS}
+    index_records(rows, "trial", "epsilon", expected=expected)
+    for row in rows:
+        batch = table1.batch_size(row["coarse_rank"], row["epsilon"])
+        draws = practical_trials(RANK10_MODEL.n, row["replaced"], batch, table1.CAP)
+        if (batch, draws) != (row["batch_size"], row["plus_trials"]):
+            raise ValueError(f"Invalid Table 1 budget at trial {row['trial']}, epsilon {row['epsilon']}")
+    return rows
 
 
 def main():
@@ -138,12 +145,14 @@ def main():
         parser.error("Use a positive number of workers.")
     table = json.loads((args.results_dir / "table1.json").read_text())
     cfg = figure1.Experiment()
+    settings = protocol(cfg, table)
+    rows = replay_rows(table)
     # Finish the paired serial timings before starting any parallel work.
     report = dict(
-        protocol=protocol(cfg, table),
+        protocol=settings,
         environment={**numerical_environment(), "platform": platform.platform()},
         rank50=rank50(cfg),
-        table1=table1_checks(table, args.workers),
+        table1=list(run_tasks(replay_batches, rows, args.workers)),
     )
     write_json(args.output_dir / "accuracy.json", report)
 

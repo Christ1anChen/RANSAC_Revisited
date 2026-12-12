@@ -16,27 +16,41 @@ The code implements Algorithms 4.1 and 4.2 of the revised manuscript. Numbering 
 
 ## Quick start
 
-From the repository root, use Python 3.12 to install the [pinned dependencies](requirements.txt), run the tests and redraw Figure 1 from its saved trials.
+From the repository root, use Python 3.12 to install the [pinned dependencies](requirements.txt) and check the saved results.
 
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s test
+python test/report.py
 python test/figure1.py --plot-only
 ```
 
-Open `reproduced/figure1.png` to check the output. These commands work without the video dataset. To run a full synthetic experiment, use `python test/figure2.py` and compare `reproduced/figure2.json` with the [saved trials](test/results/figure2.json).
+The [report](test/report.py) prints the high-corruption results in Table 1, runtimes and recovery counts through rank 50, the coarse ranks in Figure 2 and SM1, and the effect of the noise estimates. It also recomputes Table 2 from per-frame pixel counts. These checks require no video download. The [test workflow](.github/workflows/tests.yml) runs them on pushes and pull requests.
+
+Open `reproduced/figure1.png` to see the redrawn figure. For a short end-to-end experiment, run `python test/figure2.py` and compare `reproduced/figure2.json` with the [saved trials](test/results/figure2.json).
 
 ### Fit a subspace to your data
 
-For a matrix `X` of shape `(d, n)`, supply an upper bound `eps` on the fraction of corrupted columns and the trace and operator norm of the noise covariance. Use zero for both noise inputs in the noiseless case.
+For a matrix `X` of shape `(d, n)`, supply an upper bound `eps` on the fraction of corrupted columns and the trace and operator norm of the noise covariance. In this noiseless example, 20 of the 2,000 observations are outliers.
 
 ```python
+import numpy as np
 from src.ransac_plus import RANSAC_PLUS
 
-basis, rank, seconds = RANSAC_PLUS(X, eps, noise_trace, noise_op_norm, seed=2025)
+rng = np.random.default_rng(2025)
+X = rng.normal(size=(20, 3)) @ rng.normal(size=(3, 2000))
+X[:, :20] = rng.normal(size=(20, 20))
+
+stats = {}
+basis, rank, seconds = RANSAC_PLUS(
+    X, eps=0.01, noise_trace=0, noise_op_norm=0, seed=2025, stats=stats
+)
+print(rank, stats["coarse_rank"], stats["batch_size"], stats["draws"])
 ```
 
-The columns of `basis` are orthonormal. The default sampling rule follows (4.4)–(4.5) and raises `InsufficientSamplesError` if no batch size is feasible. The [experimental settings](test/README.md#estimator-and-reporting-conventions) describe which experiments use capped budgets.
+The fit returns an orthonormal basis and estimates rank 3. The dictionary records the first-stage batch sizes and coarse rank separately, along with the second-stage batch size and draw count.
+
+The default sampling rule follows (4.4)–(4.5). It raises `InsufficientSamplesError` when no batch size is feasible, as happens at n = 500 and ε = 0.2 with the default parameters. For a fixed budget, supply `n_trials`. The [experimental settings](test/README.md#estimator-and-reporting-conventions) explain the capped budgets used in the paper and the assumptions behind them.
 
 ## Results
 
@@ -64,7 +78,7 @@ python test/figure2.py --plot-only
 python test/supplement_sensitivity.py --plot-only
 ```
 
-Each command reads the JSON in the output directory if present and otherwise reads the corresponding saved record. Figure 3 requires the video sequence.
+Each command prints the source file it reads. It first looks for the JSON in the output directory, then falls back to the saved paper trials. It checks the protocol and recomputes the plotted statistics. To skip an older local run, point `--output-dir` to an empty directory. Figure 3 requires the video sequence.
 
 ### Run the experiments
 
@@ -78,9 +92,11 @@ python test/supplement_accuracy.py
 python test/supplement_noise.py
 ```
 
-- Table 1 and Figure 1 support `--resume` after an interruption. Run timing experiments one at a time. The Figure 1 and rank-50 timings use one BLAS thread and alternate which method runs first. Times depend on hardware and system load.
+- Table 1 and Figure 1 support `--resume` after an interruption. Resume in the same numerical environment so that a single record describes the whole run. Run timing experiments one at a time. The Figure 1 and rank-50 timings use one BLAS thread and alternate which method runs first. Times depend on hardware and system load.
 - Section 5 uses the CDnet 2014 *badWeather/snowFall* sequence. The `--download` option fetches and checks the official archive if the sequence is absent. For an existing copy, use `--data-dir /path/to/snowFall`. The raw frames are excluded from version control.
 - The accuracy and noise checks use the saved paper trials by default. To check a fresh run instead, pass `--results-dir reproduced` to both commands and `--sensitivity-dir reproduced/supplement` to the noise check.
+
+After rerunning all experiments and both checks on the new trials, use `python test/report.py --results-dir reproduced --supplement-dir reproduced/supplement` to summarize them.
 
 ## Citation
 

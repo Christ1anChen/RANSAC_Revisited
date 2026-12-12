@@ -13,6 +13,7 @@ from experiment_utils import (
     REPRODUCED,
     RESULTS,
     configure_threads,
+    index_records,
     numerical_environment,
     run_tasks,
     write_json,
@@ -22,7 +23,6 @@ if __name__ == "__main__":
     configure_threads()
 
 import numpy as np
-from scipy import linalg
 
 import figure1
 import supplement_sensitivity as sm
@@ -56,14 +56,14 @@ def sensitivity_trial(task):
     trial = row["trial"]
     signal, noise, truth, seed = sm.components(sm.MODEL, sm.EPSILON, cfg["seed"], trial, cfg["random_stream"])
     X = signal + noise
-    trace, op = sm.projected_mad(X, cfg["filter_rank"])
+    U = sm.leading_directions(X, cfg["filter_rank"])
+    trace, op = sm.projected_mad(X, U)
     reported = [row["noise_trace"], row["noise_op_norm"]]
     if seed != row["fit_seed"] or not np.allclose([trace, op], reported, rtol=1e-8, atol=0):
         raise ValueError(f"Sensitivity data or fit seed changed at trial {trial}")
 
     # Apply the very same fitted projector to the known additive noise alone.
     # This excludes residual signal and outliers while retaining the fitted directions.
-    U = linalg.svd(X, full_matrices=False, check_finite=False)[0][:, : cfg["filter_rank"]]
     d = X.shape[0]
     noise_only_trace = d * sm.residual_variance(noise, U)
 
@@ -88,16 +88,22 @@ def median(values):
     return float(np.median(values))
 
 
-def summarize(fig, grid, figure_checks, grid_checks):
+def figure_summary(fig, figure_checks):
+    """Pair by variance and trial. A trial reuses the same fit seed across levels."""
+    cfg = fig["protocol"]
+    levels = cfg["noise_levels"]
+    trials = range(cfg["repeats"]["noise"])
+    keys = {(sigma2, i) for sigma2 in levels for i in trials}
+    rows = (row for row in fig["trials"] if row["panel"] == "noise")
+    original = index_records(rows, "value", "trial", expected=keys)
+    checks = index_records(figure_checks, "sigma2", "trial", expected=keys)
     by_level = []
-    original = {
-        (r["value"], r["trial"]): r["fits"]["RANSAC+"] for r in fig["trials"] if r["panel"] == "noise"
-    }
-    for sigma2 in fig["protocol"]["noise_levels"]:
-        rows = [r for r in figure_checks if r["sigma2"] == sigma2]
-        reported = [original[sigma2, r["trial"]] for r in rows]
-        known = [r["known"] for r in rows]
-        true_rank = fig["protocol"]["noise_panel_rank"]
+    for sigma2 in levels:
+        reported = [original[sigma2, i]["fits"]["RANSAC+"] for i in trials]
+        known = [checks[sigma2, i]["known"] for i in trials]
+        if any(a["seed"] != b["seed"] for a, b in zip(reported, known, strict=True)):
+            raise ValueError(f"Figure 1 fit seeds disagree at sigma2={sigma2}")
+        true_rank = cfg["noise_panel_rank"]
         by_level.append(
             dict(
                 sigma2=sigma2,
@@ -116,13 +122,35 @@ def summarize(fig, grid, figure_checks, grid_checks):
             )
         )
 
+    return by_level
+
+
+def paired_grid(grid, grid_checks):
+    """Align all three noise inputs on trial, fit seed and the two tuning parameters."""
+    cfg = grid["protocol"]
+    trials = range(cfg["trials_per_cell"])
+    raw = index_records(grid["trials"], "trial", expected=trials)
+    checks = index_records(grid_checks, "trial", expected=trials)
+    keys = [(C, a) for C in cfg["coarse_constants"] for a in cfg["batch_multipliers"]]
+    aligned = {"mad": [], "unscaled": [], "known": []}
+    for i in trials:
+        if raw[i]["fit_seed"] != checks[i]["fit_seed"]:
+            raise ValueError(f"Sensitivity fit seeds disagree at trial {i}")
+        for name, fits in aligned.items():
+            records = raw[i]["fits"] if name == "mad" else checks[i][name]
+            cells = index_records(records, "C", "batch_multiplier", expected=keys)
+            fits.extend(cells[key] for key in keys)
+    return aligned, [abs(raw[i]["noise_trace"] - checks[i]["noise_only_trace"]) for i in trials]
+
+
+def summarize(fig, grid, figure_checks, grid_checks):
     cfg = grid["protocol"]
     raw = grid["trials"]
     rank = cfg["model"]["rank"]
-    reported = [fit for row in raw for fit in row["fits"]]
+    aligned, trace_changes = paired_grid(grid, grid_checks)
+    reported = aligned["mad"]
     comparison = {}
-    for name in ("mad", "unscaled", "known"):
-        fits = reported if name == "mad" else [fit for row in grid_checks for fit in row[name]]
+    for name, fits in aligned.items():
         comparison[name] = dict(
             correct_rank=sum(f["final_rank"] == rank for f in fits),
             median_error=median([f["projector_error"] for f in fits]),
@@ -133,14 +161,12 @@ def summarize(fig, grid, figure_checks, grid_checks):
             cap_reached=sum(f["cap_reached"] for f in fits),
         )
     return dict(
-        figure1=by_level,
+        figure1=figure_summary(fig, figure_checks),
         sensitivity=dict(
             median_trace_ratio=median([r["noise_trace"] / cfg["sigma2"] for r in raw]),
             median_op_ratio=median([r["noise_op_norm"] * cfg["model"]["d"] / cfg["sigma2"] for r in raw]),
             median_noise_only_trace=median([r["noise_only_trace"] for r in grid_checks]),
-            median_abs_trace_change=median(
-                [abs(r["noise_trace"] - s["noise_only_trace"]) for r, s in zip(raw, grid_checks, strict=True)]
-            ),
+            median_abs_trace_change=median(trace_changes),
             fits_per_method=len(reported),
             comparison=comparison,
         ),
@@ -160,17 +186,10 @@ def main():
         parser.error("Use a positive number of workers")
     fig = json.loads((args.results_dir / "figure1.json").read_text())
     grid = json.loads((args.sensitivity_dir / "sensitivity.json").read_text())
+    figure1.validate_report(fig, panels=("noise",))
+    sm.validate_report(grid)
+    protocol = fig["protocol"]
     rows = [r for r in fig["trials"] if r["panel"] == "noise"]
-    protocol = figure1.protocol(figure1.Experiment())
-    # A saved run may have been timed on a system without SIGALRM.
-    protocol["runtime_limit_seconds"] = fig["protocol"]["runtime_limit_seconds"]
-    if fig["protocol"] != protocol:
-        parser.error("Use the Figure 1 records for the current protocol.")
-    expected = {(x, i) for x in figure1.NOISE_LEVELS for i in range(figure1.TRIALS)}
-    if len(rows) != len(expected) or {(r["value"], r["trial"]) for r in rows} != expected:
-        parser.error("The Figure 1 noise trials are incomplete or duplicated.")
-    if grid["protocol"] != sm.protocol() or len(grid["trials"]) != grid["protocol"]["trials_per_cell"]:
-        parser.error("Use the complete SM1–SM2 grid.")
     print(f"Checking {len(rows)} Gaussian-panel fits.", flush=True)
     figure_checks = list(run_tasks(figure_trial, rows, args.workers))
     tasks = [(grid["protocol"], r) for r in grid["trials"]]

@@ -12,6 +12,7 @@ these frames. The experiment uses the fixed values reported in the supplement.
 import argparse
 from hashlib import file_digest
 from importlib.metadata import version
+from itertools import batched
 import json
 from math import ceil, sqrt
 from pathlib import Path
@@ -20,7 +21,14 @@ from time import perf_counter
 from urllib.request import urlretrieve
 from zipfile import ZipFile
 
-from experiment_utils import ROOT, REPRODUCED, configure_threads, numerical_environment, practical_trials
+from experiment_utils import (
+    DELTA,
+    ROOT,
+    REPRODUCED,
+    configure_threads,
+    numerical_environment,
+    practical_trials,
+)
 
 if __name__ == "__main__":
     configure_threads(2)
@@ -40,9 +48,11 @@ WIDTH, HEIGHT, FRAMES = 720, 480, 3600
 EXAMPLE = 900
 SEED = 2025
 METHODS = ("STE", "FMS", "GGD", "RPCA", "RANSAC+")
+BASELINE_RANK = 5
 COARSE_CONSTANT, BATCH_MULTIPLIER = 1.15, 5
+MAD_SCALE, NOISE_FRAMES = 1.4826, 200
 MAD_MULTIPLIER, OPENING_SIZE = 6, 7
-EPSILON, DELTA, DRAW_CAP = 0.4, 0.01, 1_000_000
+EPSILON, DRAW_CAP = 0.4, 1_000_000
 CALIBRATION_FRAMES = np.arange(800, 2200, 10)
 PREPROCESSING = (
     "Native grayscale frames without centering. STE, FMS, GGD and RANSAC+ use full frame-span "
@@ -108,13 +118,13 @@ def frame_coordinates(pixels):
 def pixel_noise(pixels, seed):
     """Trace and operator norm of the diagonal temporal-MAD covariance estimate."""
     cols = np.sort(
-        np.random.default_rng(seed).choice(pixels.shape[1], min(200, pixels.shape[1]), replace=False)
+        np.random.default_rng(seed).choice(pixels.shape[1], min(NOISE_FRAMES, pixels.shape[1]), replace=False)
     )
     trace, op = 0.0, 0.0
     for start in range(0, len(pixels), 4096):
         sample = pixels[start : start + 4096, cols].astype(np.float64) / 255.0
         center = np.median(sample, axis=1, keepdims=True)
-        sigma = 1.4826 * np.median(np.abs(sample - center), axis=1)
+        sigma = MAD_SCALE * np.median(np.abs(sample - center), axis=1)
         trace += sigma @ sigma
         op = max(op, float(np.max(sigma**2)))
     return float(trace), op
@@ -130,58 +140,81 @@ def lift_basis(pixels, coords, basis):
     return result
 
 
+def baseline_options(ambient):
+    """Use the same native dimension and parameter values for fitting and reporting."""
+    return {
+        "STE": dict(T_max=100, tau=1e-4, gamma=1e-3),
+        "FMS": dict(T_max=100, tau=1e-4, p=1.0, epsilon=1e-10),
+        "GGD": dict(T_max=1000, tau=1e-4, K=20, s=1 / ambient),
+        "RPCA": dict(T_max=20, tau=1e-4, beta=1 / sqrt(ambient)),
+    }
+
+
+def baseline_protocol(ambient):
+    options = baseline_options(ambient)
+    rpca = options["RPCA"]
+    rpca.update(
+        algorithm="stagewise AltProj",
+        T_max_per_rank=rpca.pop("T_max"),
+        arithmetic="native pixel residuals and float64 temporal Gram",
+    )
+    return {"rank": BASELINE_RANK, **options}
+
+
+def fit_plus(coords, ambient, noise, info):
+    n = coords.shape[1]
+    trace, op = noise
+
+    def sampling_plan(coarse_rank):
+        if coarse_rank == n and ambient > n:
+            raise InsufficientSamplesError("Stage 1 exhausted the sequence")
+        batch = ceil(BATCH_MULTIPLIER * coarse_rank)
+        if batch > n:
+            raise InsufficientSamplesError("Stage 2 batch exceeds the sequence length")
+        return batch, practical_trials(n, int(EPSILON * n), batch, DRAW_CAP, delta=DELTA)
+
+    fitted, _, _ = RANSAC_PLUS(
+        coords,
+        EPSILON,
+        trace,
+        op,
+        C=COARSE_CONSTANT,
+        delta=DELTA,
+        sampling_plan=sampling_plan,
+        seed=info["seed"],
+        stats=info,
+    )
+    draws = info.pop("draws")
+    info.update(
+        coarse_constant=COARSE_CONSTANT,
+        coarse_threshold=COARSE_CONSTANT * sqrt(trace),
+        hypotheses=draws,
+        cap=DRAW_CAP,
+        cap_reached=draws == DRAW_CAP,
+        fine_threshold=fine_threshold(trace, op, info["batch_size"]),
+    )
+    return fitted
+
+
 def fit_method(name, pixels, coords, noise, seed):
-    ambient, n = pixels.shape
+    ambient = pixels.shape[0]
     fit_seed = seed + 1 + METHODS.index(name)
     info = {"seed": fit_seed}
+    options = baseline_options(ambient)
     start = perf_counter()
     if name == "RPCA":
         # AltProj's hard threshold acts on individual pixel entries. Scaling all
         # intensities by 255 scales both sides of that threshold by 255.
         gram = (coords.T @ coords) * 255.0**2
-        basis, _ = RPCA(pixels, 5, seed=fit_seed, sample_gram=gram, stats=info)
+        basis, _ = RPCA(pixels, BASELINE_RANK, seed=fit_seed, sample_gram=gram, stats=info, **options[name])
     else:
-        if name == "STE":
-            fitted, _ = STE(coords, 5, ambient_dimension=ambient, seed=fit_seed, stats=info)
-        elif name == "FMS":
-            fitted, _ = FMS(coords, 5, seed=fit_seed, stats=info)
-        elif name == "GGD":
-            # The solver's default step is 1 / native ambient dimension.
-            fitted, _ = GGD(coords, 5, s=1 / ambient, seed=fit_seed, stats=info)
-        elif name == "RANSAC+":
-            trace, op = noise
-            info.update(coarse_constant=COARSE_CONSTANT, coarse_threshold=COARSE_CONSTANT * sqrt(trace))
-
-            def sampling_plan(coarse_rank):
-                if coarse_rank == n and ambient > n:
-                    raise InsufficientSamplesError("Stage 1 exhausted the sequence")
-                batch = ceil(BATCH_MULTIPLIER * coarse_rank)
-                if batch > n:
-                    raise InsufficientSamplesError("Stage 2 batch exceeds the sequence length")
-                trials = practical_trials(n, int(EPSILON * n), batch, DRAW_CAP, delta=DELTA)
-                info.update(
-                    coarse_rank=coarse_rank,
-                    batch_size=batch,
-                    hypotheses=trials,
-                    cap=DRAW_CAP,
-                    cap_reached=trials == DRAW_CAP,
-                    fine_threshold=fine_threshold(trace, op, batch),
-                )
-                return batch, trials
-
-            fitted, _, _ = RANSAC_PLUS(
-                coords,
-                EPSILON,
-                trace,
-                op,
-                C=COARSE_CONSTANT,
-                delta=DELTA,
-                sampling_plan=sampling_plan,
-                seed=fit_seed,
-                stats=info,
-            )
+        if name == "RANSAC+":
+            fitted = fit_plus(coords, ambient, noise, info)
         else:
-            raise ValueError(f"Unknown method {name}")
+            estimator = {"STE": STE, "FMS": FMS, "GGD": GGD}[name]
+            if name == "STE":
+                options[name]["ambient_dimension"] = ambient
+            fitted, _ = estimator(coords, BASELINE_RANK, seed=fit_seed, stats=info, **options[name])
         basis = lift_basis(pixels, coords, fitted)
     info.update(rank=basis.shape[1], fit_seconds=perf_counter() - start)
     if not np.allclose(basis.T @ basis, np.eye(basis.shape[1]), atol=2e-5, rtol=0):
@@ -191,7 +224,7 @@ def fit_method(name, pixels, coords, noise, seed):
 
 def foreground_mask(magnitude):
     mad = np.median(np.abs(magnitude - np.median(magnitude)))
-    detected = magnitude > MAD_MULTIPLIER * 1.4826 * mad
+    detected = magnitude > MAD_MULTIPLIER * MAD_SCALE * mad
     # Neutral borders keep the square morphological opening valid at the frame edges.
     eroded = ndimage.minimum_filter(detected, size=OPENING_SIZE, mode="constant", cval=True)
     return ndimage.maximum_filter(eroded, size=OPENING_SIZE, mode="constant", cval=False)
@@ -210,32 +243,41 @@ def scores(counts):
     }
 
 
-def evaluate(pixels, bases, folder, frame_ids):
+def annotated_frames(folder, frame_ids):
+    """Read each label image once and include every annotated frame, even empty scenes."""
     roi = grayscale(folder / "ROI.bmp") > 0
-    frame_ids = np.asarray(frame_ids, dtype=np.intp)
-    counts = np.empty((len(frame_ids), len(bases), 4), dtype=np.int64)
+    for frame in frame_ids:
+        labels = grayscale(folder / "groundtruth" / f"gt{frame:06d}.png")
+        truth, static = (labels == 255) & roi, (labels == 0) & roi
+        positives, negatives = np.count_nonzero(truth), np.count_nonzero(static)
+        if positives + negatives:
+            yield frame, truth, static, positives, negatives
+
+
+def evaluate(pixels, bases, folder):
+    """Pool the same labeled pixels for every method in the published method order."""
+    first, last = map(int, (folder / "temporalROI.txt").read_text().split())
+    candidates = range(max(1, first), min(pixels.shape[1], last) + 1)
+    methods = [name for name in METHODS if name in bases]
+    if len(methods) != len(bases) or not methods:
+        raise ValueError("Expected at least one known method for video evaluation.")
+    counts = np.empty((len(candidates), len(methods), 4), dtype=np.int64)
+    frames = []
     example = None
-    for offset in range(0, len(frame_ids), 8):
-        ids = frame_ids[offset : offset + 8]
+    for masks in batched(annotated_frames(folder, candidates), 8):
+        offset = len(frames)
+        ids = np.array([frame for frame, *_ in masks])
+        frames.extend(ids)
         points = pixels[:, ids - 1].astype(np.float64) / 255.0
-        masks = []
-        for frame in ids:
-            gt = grayscale(folder / "groundtruth" / f"gt{frame:06d}.png")
-            masks.append(((gt == 255) & roi, (gt == 0) & roi))
-        for method_index, (method, basis) in enumerate(bases.items()):
+        for method_index, method in enumerate(methods):
+            basis = bases[method]
             background = basis @ (basis.T @ points)
             magnitudes = np.asfortranarray(np.abs(points - background))
-            for j, frame in enumerate(ids):
-                truth, static = masks[j]
+            for j, (frame, truth, static, positives, negatives) in enumerate(masks):
                 magnitude = magnitudes[:, j].reshape(HEIGHT, WIDTH)
                 pred = foreground_mask(magnitude)
                 tp, fp = np.count_nonzero(pred & truth), np.count_nonzero(pred & static)
-                counts[offset + j, method_index] = (
-                    tp,
-                    fp,
-                    np.count_nonzero(truth) - tp,
-                    np.count_nonzero(static) - fp,
-                )
+                counts[offset + j, method_index] = tp, fp, positives - tp, negatives - fp
                 if frame == EXAMPLE and method == "RANSAC+":
                     original = points[:, j].reshape(HEIGHT, WIDTH).copy()
                     overlay = np.repeat(original[:, :, None], 3, axis=2)
@@ -250,9 +292,11 @@ def evaluate(pixels, bases, folder, frame_ids):
                         pred,
                         overlay,
                     )
-        if offset and offset % 400 == 0:
-            print(f"Scored {offset} of {len(frame_ids)} evaluation frames.", flush=True)
-    return counts, example
+        if len(frames) % 400 == 0:
+            print(f"Scored {len(frames)} annotated frames.", flush=True)
+    if EXAMPLE not in frames:
+        raise ValueError(f"Frame {EXAMPLE} is outside the selected annotated frames.")
+    return (first, last), np.asarray(frames, dtype=np.int64), counts[: len(frames)], example
 
 
 def figure3(panels, output):
@@ -312,21 +356,6 @@ def table2(fits):
     return "\n".join([*lines, r"\hline", r"\end{tabular}", ""])
 
 
-def evaluation_frames(folder, n):
-    """Keep every annotated frame in the temporal ROI, including background-only frames."""
-    first, last = map(int, (folder / "temporalROI.txt").read_text().split())
-    roi = grayscale(folder / "ROI.bmp") > 0
-    valid = []
-    for frame in range(max(1, first), min(n, last) + 1):
-        gt = grayscale(folder / "groundtruth" / f"gt{frame:06d}.png")
-        if np.any(((gt == 0) | (gt == 255)) & roi):
-            valid.append(frame)
-    frames = np.asarray(valid, dtype=np.int64)
-    if EXAMPLE not in frames:
-        raise ValueError(f"Frame {EXAMPLE} is outside the selected annotated frames.")
-    return (first, last), frames
-
-
 def save_results(output, shape, noise, seed, fits, window, frames, counts, panels):
     ambient, n = shape
     if counts.shape != (len(frames), len(METHODS), 4) or panels is None:
@@ -364,7 +393,7 @@ def save_results(output, shape, noise, seed, fits, window, frames, counts, panel
         "scored_background_pixels": int(background[:, 0].sum()),
         "data": PREPROCESSING,
         "scoring": "Pool pixel counts in the spatial ROI. Foreground=255 and background=0. Ignore 50, 85, 170.",
-        "binarization": f"All methods threshold absolute residuals at {MAD_MULTIPLIER} * 1.4826 * framewise MAD "
+        "binarization": f"All methods threshold absolute residuals at {MAD_MULTIPLIER} * {MAD_SCALE} * framewise MAD "
         f"and apply a {OPENING_SIZE}x{OPENING_SIZE} square opening.",
         "calibration": {
             "frame_ids": CALIBRATION_FRAMES.tolist(),
@@ -373,7 +402,7 @@ def save_results(output, shape, noise, seed, fits, window, frames, counts, panel
             "frames_in_score": int(np.isin(frames, CALIBRATION_FRAMES).sum()),
         },
         "noise": {
-            "model": "Diagonal covariance from per-pixel temporal MAD on 200 uniformly sampled frames",
+            "model": f"Diagonal covariance from per-pixel temporal MAD on {min(n, NOISE_FRAMES)} uniformly sampled frames",
             "seed": seed,
             "trace": noise[0],
             "operator_norm": noise[1],
@@ -387,19 +416,7 @@ def save_results(output, shape, noise, seed, fits, window, frames, counts, panel
             "fine_threshold": "Algorithm 4.2",
             "validate_candidates": False,
         },
-        "baselines": {
-            "rank": 5,
-            "STE": {"T_max": 100, "tau": 1e-4, "gamma": 0.001},
-            "FMS": {"T_max": 100, "tau": 1e-4, "p": 1.0, "epsilon": 1e-10},
-            "GGD": {"T_max": 1000, "tau": 1e-4, "K": 20, "s": 1 / ambient},
-            "RPCA": {
-                "algorithm": "stagewise AltProj",
-                "T_max_per_rank": 20,
-                "tau": 1e-4,
-                "beta": 1 / sqrt(ambient),
-                "arithmetic": "native pixel residuals and float64 temporal Gram",
-            },
-        },
+        "baselines": baseline_protocol(ambient),
         "timing": TIMING_SCOPE,
     }
     output.mkdir(parents=True, exist_ok=True)
@@ -456,8 +473,7 @@ def main():
         for name in METHODS:
             print(f"Fitting {name}.", flush=True)
             bases[name], fits[name] = fit_method(name, pixels, coords, noise, SEED)
-        window, frames = evaluation_frames(args.data_dir, pixels.shape[1])
-        counts, panels = evaluate(pixels, bases, args.data_dir, frames)
+        window, frames, counts, panels = evaluate(pixels, bases, args.data_dir)
         save_results(args.output_dir, pixels.shape, noise, SEED, fits, window, frames, counts, panels)
 
 

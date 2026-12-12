@@ -3,6 +3,7 @@
 from concurrent.futures import ProcessPoolExecutor
 import json
 from math import ceil, exp, expm1, log, log1p
+from operator import index, itemgetter
 import os
 from pathlib import Path
 import platform
@@ -70,29 +71,70 @@ def write_json(path, report, *, indent=2):
         pending.unlink(missing_ok=True)
 
 
+def index_records(rows, *fields, expected=None):
+    """Match trials by their identifiers, even when stored in a different order."""
+    key = itemgetter(*fields)
+    records = {}
+    for row in rows:
+        identifier = key(row)
+        if identifier in records:
+            raise ValueError(f"Duplicate record for {fields} = {identifier}")
+        records[identifier] = row
+    if expected is not None and records.keys() != set(expected):
+        raise ValueError(f"Missing or unexpected records for {fields}")
+    return records
+
+
+def heatmap_text_color(image, value):
+    """Choose black or white from the relative luminance of a heatmap cell."""
+    import numpy as np
+
+    rgb = np.array(image.cmap(image.norm(value))[:3])
+    linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return "black" if linear @ [0.2126, 0.7152, 0.0722] > 0.179 else "white"
+
+
 def _log_clean_probability(n, replaced, batch_size):
     # log[binom(n - replaced, B) / binom(n, B)] for sampling without replacement.
+    n, replaced, batch_size = map(index, (n, replaced, batch_size))
+    if not 0 <= replaced <= n or not 1 <= batch_size <= n:
+        raise ValueError("Expected 0 <= replaced <= n and 1 <= batch_size <= n")
     if batch_size > n - replaced:
         return -float("inf")
+    if replaced == 0:
+        return 0.0
     return sum(log1p(-replaced / (n - i)) for i in range(batch_size))
+
+
+def _log_miss(log_clean):
+    # Compute log(1 - p) without losing precision near either endpoint.
+    return log1p(-exp(log_clean)) if log_clean < log(0.5) else log(-expm1(log_clean))
 
 
 def clean_draw_chance(n, replaced, batch_size, draws):
     """Probability of observing at least one uncontaminated batch."""
-    if replaced == 0:
+    draws = index(draws)
+    if draws < 0:
+        raise ValueError("draws must be nonnegative")
+    log_clean = _log_clean_probability(n, replaced, batch_size)
+    if draws == 0:
+        return 0.0
+    if log_clean == 0:
         return 1.0
-    probability = exp(_log_clean_probability(n, replaced, batch_size))
-    return -expm1(draws * log1p(-probability))
+    return -expm1(draws * _log_miss(log_clean))
 
 
 def practical_trials(n, replaced, batch_size, cap, *, delta=DELTA):
     """Budget for a 1-delta chance of at least one clean batch, up to the common cap."""
+    cap = index(cap)
+    if cap < 1:
+        raise ValueError("cap must be positive")
     if not 0 < delta < 1:
         raise ValueError("delta must be between zero and one")
-    if replaced == 0:
-        return 1
     log_clean = _log_clean_probability(n, replaced, batch_size)
-    if log_clean < log(-expm1(log(delta) / cap)):
+    if log_clean == 0:
+        return 1
+    log_miss = _log_miss(log_clean)
+    if cap * log_miss >= log(delta):
         return cap
-    log_miss = log(-expm1(log_clean))
     return min(cap, max(1, ceil(log(delta) / log_miss)))

@@ -1,5 +1,6 @@
 """Regression checks for the coarse median, spectral selection and sampling rules."""
 
+from math import comb
 import unittest
 
 import numpy as np
@@ -106,8 +107,35 @@ class SpectralSelectionTest(unittest.TestCase):
         self.assertAlmostEqual(fine_threshold(1.0, 0.01, 25), 0.1 * (1 + np.sqrt(0.3)) + 0.2)
         self.assertAlmostEqual(fine_threshold(1.0, 1.0, 25), np.sqrt(2))
 
+    def test_fine_threshold_rejects_invalid_covariance_or_batch_size(self):
+        for inputs in [(0.1, 1, 4), (np.nan, 0, 3), (1, -1, 2), (1, 1, 0), (1, 1, 2.5), (1, 1, True)]:
+            with self.subTest(inputs=inputs), self.assertRaises(ValueError):
+                fine_threshold(*inputs)
+
 
 class SamplingTest(unittest.TestCase):
+    def test_reported_budget_comes_from_the_actual_fit(self):
+        X = np.ones((8, 2000))
+        stats = {}
+        for kwargs, expected in [
+            ({}, (140, 68)),
+            (dict(n_trials=11), (2, 11)),
+            (dict(sampling_plan=lambda q: (q + 3, 7)), (4, 7)),
+        ]:
+            with self.subTest(budget=expected):
+                RANSAC_PLUS(X, 0.01, 0, 0, seed=5, stats=stats, **kwargs)
+                self.assertEqual(stats["coarse_batches"], [2])
+                self.assertEqual(stats["coarse_rank"], 1)
+                self.assertEqual((stats["batch_size"], stats["draws"]), expected)
+        with self.assertRaises(InsufficientSamplesError):
+            RANSAC_PLUS(X[:, :500], 0.2, 0, 0, seed=5, stats=stats)
+        self.assertEqual(stats["coarse_rank"], 1)
+        self.assertIsNone(stats["batch_size"])
+        self.assertIsNone(stats["draws"])
+        with self.assertRaises(InsufficientSamplesError):
+            RANSAC_PLUS(np.eye(8)[:, :4], 0.0, 0, 0, seed=5, stats=stats)
+        self.assertIsNone(stats["coarse_rank"])
+
     def test_formal_budget_in_the_supplement(self):
         for delta, expected in [(0.1, (120, 46)), (0.01, (140, 68)), (0.001, (159, 97))]:
             self.assertEqual(sampling_budget(2000, 32, 0.01, delta=delta), expected)
@@ -123,6 +151,18 @@ class SamplingTest(unittest.TestCase):
         self.assertEqual(practical_trials(10, 0, 8, 20), 1)
         self.assertEqual(practical_trials(10, 4, 8, 20), 20)
         self.assertEqual(clean_draw_chance(10, 4, 8, 20), 0.0)
+
+    def test_clean_probability_matches_sampling_without_replacement(self):
+        for n, replaced, batch in [(9, 1, 2), (9, 3, 5), (500, 200, 31), (100, 40, 50)]:
+            with self.subTest(n=n, replaced=replaced, batch=batch):
+                p = comb(n - replaced, batch) / comb(n, batch)
+                self.assertAlmostEqual(clean_draw_chance(n, replaced, batch, 1) / p, 1.0)
+        self.assertEqual(clean_draw_chance(5, 0, 3, 0), 0.0)
+        self.assertEqual(practical_trials(2, 1, 1, 20, delta=0.125), 3)
+        self.assertEqual(practical_trials(500, 200, 31, 200_000), 200_000)
+        for bad in [(0, 0, 1, 1), (4, 5, 1, 1), (4, -1, 1, 1), (4, 1, 0, 1), (4, 1, 5, 1), (4, 1, 2, 0)]:
+            with self.subTest(inputs=bad), self.assertRaises(ValueError):
+                practical_trials(*bad)
 
 
 if __name__ == "__main__":

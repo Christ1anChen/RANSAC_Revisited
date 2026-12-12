@@ -97,10 +97,13 @@ class Section5Test(unittest.TestCase):
             Image.fromarray(ignored).save(folder / "groundtruth/gt000899.png")
             Image.fromarray(gt).save(folder / "groundtruth/gt000900.png")
             (folder / "temporalROI.txt").write_text("898 900\n")
-            _, frames = video.evaluation_frames(folder, 900)
+            # Reverse insertion order to check the counts follow Table 2's method order.
+            bases = {"RANSAC+": np.zeros((120, 0)), "STE": np.eye(120)}
+            window, frames, counts, panels = video.evaluate(pixels, bases, folder)
+            self.assertEqual(window, (898, 900))
             np.testing.assert_array_equal(frames, [898, 900])
-            counts, panels = video.evaluate(pixels, {"RANSAC+": np.zeros((120, 0))}, folder, frames)
-            np.testing.assert_array_equal(counts[:, 0], [[0, 0, 0, 119], [51, 1, 1, 63]])
+            np.testing.assert_array_equal(counts[:, 0], [[0, 0, 0, 119], [0, 0, 52, 64]])
+            np.testing.assert_array_equal(counts[:, 1], [[0, 0, 0, 119], [51, 1, 1, 63]])
             np.testing.assert_array_equal(panels[0], fg)
             square = np.ones((7, 7))
             reference = binary_dilation(binary_erosion(fg, square, border_value=1), square)

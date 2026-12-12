@@ -22,6 +22,7 @@ from experiment_utils import (
     RESULTS,
     clean_draw_chance,
     configure_threads,
+    index_records,
     numerical_environment,
     practical_trials,
     run_tasks,
@@ -111,7 +112,6 @@ def fit_plus(X, panel, cfg, fit, variance):
     def plan(coarse_rank):
         batch = max(minimum, ceil(multiplier * coarse_rank))
         draws = practical_trials(n, floor(cfg.epsilon * n), batch, cfg.cap, delta=cfg.delta)
-        fit.update(coarse_rank=coarse_rank, batch_size=batch, hypotheses=draws, cap_reached=draws == cfg.cap)
         return batch, draws
 
     trace = d * variance
@@ -128,7 +128,8 @@ def fit_plus(X, panel, cfg, fit, variance):
         coarse_row_block=row_block or None,
         stats=fit,
     )
-    fit.update(noise_trace=trace, noise_op_norm=variance)
+    draws = fit.pop("draws")
+    fit.update(noise_trace=trace, noise_op_norm=variance, hypotheses=draws, cap_reached=draws == cfg.cap)
     return U
 
 
@@ -290,6 +291,35 @@ def panel_grids(settings):
     return {"rank": settings["ranks"], "noise": settings["noise_levels"], "runtime": settings["ranks"]}
 
 
+def trial_keys(settings):
+    """Keep the original trial order when resuming a partially completed sweep."""
+    for panel, grid in panel_grids(settings).items():
+        for trial in range(settings["repeats"][panel]):
+            for value in grid:
+                yield panel, value, trial
+
+
+def validate_report(report, *, panels=GRIDS):
+    """Reject stale protocols, duplicate trials and incomplete requested panels."""
+    settings = report["protocol"]
+    expected = protocol(Experiment())
+    # A completed run can be read on a platform without SIGALRM and vice versa.
+    if settings.get("runtime_limit_seconds") in (None, WALL_LIMIT):
+        expected["runtime_limit_seconds"] = settings.get("runtime_limit_seconds")
+    if settings != expected:
+        raise ValueError("The saved Figure 1 settings differ from the current protocol.")
+    rows = report["trials"]
+    done = index_records(rows, "panel", "value", "trial").keys()
+    allowed = set(trial_keys(settings))
+    if not done <= allowed:
+        raise ValueError("The saved Figure 1 trials contain a measurement outside the grid.")
+    if any(key[0] in panels for key in allowed - done):
+        raise ValueError("Missing Figure 1 measurements. Use --resume to finish the run.")
+    if report["summary"] != summarize(rows, panel_grids(settings)):
+        raise ValueError("The saved Figure 1 summary disagrees with the raw trials.")
+    return done
+
+
 def save_records(path, report):
     report["summary"] = summarize(report["trials"], panel_grids(report["protocol"]))
     settings, timings = report["protocol"], report["summary"]["runtime"]
@@ -320,31 +350,20 @@ def main():
     path = args.output_dir / "figure1.json"
     if args.plot_only:
         source = path if path.is_file() else RESULTS / path.name
+        print(f"Reading Figure 1 trials from {source}")
         plot_figure(json.loads(source.read_text()), args.output_dir)
         return
     config = protocol(cfg)
+    environment = {**numerical_environment(), "platform": platform.platform()}
     if args.resume and path.exists():
         report = json.loads(path.read_text())
-        if report["protocol"] != config:
-            parser.error(
-                "The saved experiment parameters differ. Use the saved parameters or another output directory."
-            )
+        done = validate_report(report, panels=())
     else:
-        report = dict(
-            protocol=config,
-            environment={**numerical_environment(), "platform": platform.platform()},
-            trials=[],
-        )
-    done = {(r["panel"], r["value"], r["trial"]) for r in report["trials"]}
-    if len(done) != len(report["trials"]):
-        parser.error("The trial record contains duplicate measurements.")
-    pending = [
-        (p, x, i, cfg)
-        for p, grid in panel_grids(config).items()
-        for i in range(config["repeats"][p])
-        for x in grid
-        if (p, x, i) not in done
-    ]
+        report = dict(protocol=config, environment=environment, trials=[])
+        done = set()
+    pending = [(*key, cfg) for key in trial_keys(config) if key not in done]
+    if pending and (report["environment"] != environment or report["protocol"] != config):
+        parser.error("The saved timing environment differs. Use the same environment or a new --output-dir.")
     accuracy = [task for task in pending if task[0] != "runtime"]
     if accuracy:
         print(f"Running {len(accuracy)} paired accuracy trials.", flush=True)
@@ -365,25 +384,14 @@ def main():
 def plot_figure(report, folder):
     import matplotlib
 
+    validate_report(report)
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.ticker import LogFormatterMathtext, LogLocator, NullLocator
 
-    rows = report["trials"]
     settings = report["protocol"]
-    if settings.get("estimator") != "manuscript":
-        raise ValueError("Figure 1 requires trials from the manuscript estimator.")
-    grids = panel_grids(settings)
     repeats = settings["repeats"]
-    keys = {(r["panel"], r["value"], r["trial"]) for r in rows}
-    if len(keys) != len(rows):
-        raise ValueError("The trial record contains duplicate measurements.")
-    ready = [
-        p for p, grid in grids.items() if all((p, x, i) in keys for x in grid for i in range(repeats[p]))
-    ]
-    if len(ready) != len(grids) or len(rows) != sum(len(grid) * repeats[p] for p, grid in grids.items()):
-        raise ValueError("Run with --resume to finish the missing measurements.")
-    summary = summarize(rows, grids)
+    summary = report["summary"]
     styles = {
         "RANSAC": dict(color="#21659a", linestyle="--", marker="x", zorder=4),
         "RANSAC+": dict(color="#b34226", linestyle="-", marker="o", markerfacecolor="white", zorder=3),
@@ -398,15 +406,13 @@ def plot_figure(report, folder):
         "noise": (r"Gaussian Noise Intensity ($\sigma^2$)", distance, "median_error", "noisy"),
         "runtime": (dimension, "Runtime (seconds)", "median_seconds", "runtime"),
     }
-    plt.rcParams.update(
-        {
-            "font.size": 9.5,
-            "axes.labelsize": 9.5,
-            "pdf.fonttype": 42,
-            "axes.spines.top": False,
-            "axes.spines.right": False,
-        }
-    )
+    plot_style = {
+        "font.size": 9.5,
+        "axes.labelsize": 9.5,
+        "pdf.fonttype": 42,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    }
 
     def draw_panel(ax, panel):
         xlabel, ylabel, field, _ = panels[panel]
@@ -469,30 +475,31 @@ def plot_figure(report, folder):
     save_options = {"bbox_inches": "tight", "pad_inches": 0.07}
     # Keep the original panel filenames available for the manuscript's includes.
     panel_dir = folder / "figure1_panels"
-    panel_dir.mkdir(exist_ok=True)
-    for panel in ready:
-        suffix = panels[panel][3]
-        fig, ax = plt.subplots(figsize=(3.85, 3.3), layout="constrained")
-        draw_panel(ax, panel)
+    panel_dir.mkdir(parents=True, exist_ok=True)
+    with plt.rc_context(plot_style):
+        for panel in panels:
+            suffix = panels[panel][3]
+            fig, ax = plt.subplots(figsize=(3.85, 3.3), layout="constrained")
+            draw_panel(ax, panel)
+            fig.savefig(
+                panel_dir / f"intro_RANSAC_{suffix}.png",
+                dpi=360,
+                metadata={"Description": runtime_note if panel == "runtime" else estimator_note},
+                bbox_extra_artists=[ax.yaxis.label],
+                **save_options,
+            )
+            plt.close(fig)
+        fig, axes = plt.subplots(1, 3, figsize=(10.2, 3.3), layout="constrained")
+        for ax, panel in zip(axes, panels, strict=True):
+            draw_panel(ax, panel)
+        save_options["bbox_extra_artists"] = [ax.yaxis.label for ax in axes]
         fig.savefig(
-            panel_dir / f"intro_RANSAC_{suffix}.png",
-            dpi=360,
-            metadata={"Description": runtime_note if panel == "runtime" else estimator_note},
-            bbox_extra_artists=[ax.yaxis.label],
+            folder / "figure1.pdf",
+            metadata={"Title": "Figure 1. RANSAC and RANSAC+ comparisons", "Subject": runtime_note},
             **save_options,
         )
+        fig.savefig(folder / "figure1.png", dpi=300, metadata={"Description": runtime_note}, **save_options)
         plt.close(fig)
-    fig, axes = plt.subplots(1, 3, figsize=(10.2, 3.3), layout="constrained")
-    for ax, panel in zip(axes, panels):
-        draw_panel(ax, panel)
-    save_options["bbox_extra_artists"] = [ax.yaxis.label for ax in axes]
-    fig.savefig(
-        folder / "figure1.pdf",
-        metadata={"Title": "Figure 1. RANSAC and RANSAC+ comparisons", "Subject": runtime_note},
-        **save_options,
-    )
-    fig.savefig(folder / "figure1.png", dpi=300, metadata={"Description": runtime_note}, **save_options)
-    plt.close(fig)
 
 
 if __name__ == "__main__":

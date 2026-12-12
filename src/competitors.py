@@ -10,7 +10,6 @@ reached. For AltProj the limit applies separately at each rank.
 """
 
 from math import pi, sin, sqrt
-from operator import index
 from time import perf_counter
 
 import numpy as np
@@ -33,12 +32,9 @@ def _record_iterations(stats, count, cap):
 
 
 def _positive_int(value, name):
-    if isinstance(value, (bool, np.bool_)):
+    if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < 1:
         raise ValueError(f"{name} must be a positive integer")
-    value = index(value)
-    if value < 1:
-        raise ValueError(f"{name} must be a positive integer")
-    return value
+    return int(value)
 
 
 def _blocks(X, chunk_size=None):
@@ -400,9 +396,10 @@ def RPCA(X, d, beta=None, T_max=20, tau=1e-4, chunk_size=None, *, seed=None, sam
 def RANSAC(X, d, T_max=1000, threshold=0.1, max_attempts=None, *, consensus=None, seed=None, stats=None):
     """Classical angular-consensus RANSAC, Maunu & Lerman (2019), Alg. 1.
 
-    threshold is in radians. Draw without replacement until the candidate spans
-    d dimensions. Return the best candidate, or stop when its count exceeds the
-    optional consensus number. max_attempts is an optional tighter trial cap.
+    Here d is the supplied rank and threshold is in radians. Each hypothesis
+    draws columns without replacement until they span d dimensions. The first
+    maximum wins ties. A unanimous fit or a count strictly above consensus
+    stops the search. max_attempts is an optional tighter trial cap.
     """
     start = perf_counter()
     X = _data(X, d)

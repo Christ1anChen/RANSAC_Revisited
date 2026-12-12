@@ -16,6 +16,7 @@ from experiment_utils import (
     DELTA,
     REPRODUCED,
     configure_threads,
+    index_records,
     numerical_environment,
     practical_trials,
     run_tasks,
@@ -36,6 +37,7 @@ EPSILONS = (0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40)
 SEED, STREAM = 731147, 4
 REPEATS = 20
 CAP = 200_000
+COARSE_CONSTANT = 1
 MIN_BATCH, MAX_MULTIPLIER = 26, 2.55
 BOLD_THRESHOLD = 1e-10
 ITERATIVE = {
@@ -72,6 +74,25 @@ def batch_size(coarse_rank, eps):
     return max(MIN_BATCH, min(target, ceil(MAX_MULTIPLIER * coarse_rank)))
 
 
+def fit_plus(X, eps, seed, row, stats):
+    """Run the two stages once and preserve the Table 1 trial-file format."""
+
+    def plan(coarse_rank):
+        batch = batch_size(coarse_rank, eps)
+        return batch, practical_trials(X.shape[1], row["replaced"], batch, CAP, delta=DELTA)
+
+    basis, _, _ = RANSAC_PLUS(
+        X, eps, 0.0, 0.0, C=COARSE_CONSTANT, delta=DELTA, sampling_plan=plan, seed=seed, stats=stats
+    )
+    row.update(
+        coarse_rank=stats.pop("coarse_rank"),
+        batch_size=stats.pop("batch_size"),
+        plus_trials=stats.pop("draws"),
+    )
+    stats["cap_reached"] = row["plus_trials"] == CAP
+    return basis
+
+
 def run_trial(task):
     trial, epsilons = task
     setting = RANK10_MODEL
@@ -79,22 +100,12 @@ def run_trial(task):
     for eps, indices, X, truth, seeds in observations(trial, epsilons):
         count = len(indices)
         row = dict(trial=trial, epsilon=eps, replaced=count, errors=[], ranks=[], work={})
-        for method, method_seed in zip(METHODS, seeds):
+        for method, method_seed in zip(METHODS, seeds, strict=True):
             method_seed = int(method_seed)
             stats = row["work"][method] = {}
             try:
                 if method == "RANSAC+":
-
-                    def plan(coarse_rank):
-                        batch = batch_size(coarse_rank, eps)
-                        draws = practical_trials(setting.n, count, batch, CAP)
-                        row.update(coarse_rank=coarse_rank, batch_size=batch, plus_trials=draws)
-                        stats.update(cap_reached=draws == CAP)
-                        return batch, draws
-
-                    basis, _, _ = RANSAC_PLUS(
-                        X, eps, 0.0, 0.0, sampling_plan=plan, seed=method_seed, stats=stats
-                    )
+                    basis = fit_plus(X, eps, method_seed, row, stats)
                 elif method == "RANSAC":
                     basis = RANSAC(
                         X,
@@ -179,7 +190,7 @@ def latex_table(summary):
         r"\begin{table}[tbp]",
         r"\centering",
         r"\caption{" + caption + "}",
-        r"\label{tab:synthetic-rsr}",
+        r"\label{tab:toy_example}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{1pt}",
         r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l" + "r" * len(levels) + "@{}}",
@@ -211,7 +222,7 @@ def protocol():
         repeats=REPEATS,
         threshold=EXACT,
         bold_threshold=BOLD_THRESHOLD,
-        C=1,
+        C=COARSE_CONSTANT,
         delta=DELTA,
         cap=CAP,
         minimum_batch=MIN_BATCH,
@@ -239,10 +250,14 @@ def main():
         if report["protocol"] != protocol():
             parser.error("The saved Table 1 settings differ. Use a new output directory.")
     rows = report["trials"]
-    done = {(r["trial"], r["epsilon"]) for r in rows}
+    done = index_records(rows, "trial", "epsilon").keys()
     expected = {(trial, eps) for trial in range(REPEATS) for eps in EPSILONS}
-    if len(done) != len(rows) or not done <= expected:
-        parser.error("The saved trials are duplicated or outside the manuscript grid.")
+    if not done <= expected:
+        parser.error("The saved trials include measurements outside the manuscript grid.")
+    if done != expected and report["environment"] != numerical_environment():
+        parser.error(
+            "The saved numerical environment differs. Use the same environment or a new --output-dir."
+        )
     tasks = []
     for trial in range(REPEATS):
         pending = [eps for eps in EPSILONS if (trial, eps) not in done]

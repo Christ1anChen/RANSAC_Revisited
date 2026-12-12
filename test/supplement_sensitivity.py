@@ -22,6 +22,8 @@ from experiment_utils import (
     ROOT,
     REPRODUCED,
     configure_threads,
+    heatmap_text_color,
+    index_records,
     numerical_environment,
     practical_trials,
     run_tasks,
@@ -34,7 +36,7 @@ if __name__ == "__main__":
 import numpy as np
 from scipy import linalg
 
-from src.ransac_plus import InsufficientSamplesError, RANSAC_PLUS, coarse_stage, sampling_budget
+from src.ransac_plus import InsufficientSamplesError, RANSAC_PLUS, sampling_budget
 from synthetic import Setting, gaussian_trial, projector_error
 
 MODEL = Setting()
@@ -59,12 +61,16 @@ def residual_variance(X, U):
     return float(scales @ scales) / (X.shape[0] - U.shape[1])
 
 
-def projected_mad(X, filter_rank=FILTER_RANK):
+def leading_directions(X, filter_rank=FILTER_RANK):
+    """Fit the signal directions once for both the data and noise-only diagnostic."""
+    if not 0 < filter_rank < min(X.shape):
+        raise ValueError("The filter rank must be between zero and min(d, n), exclusively")
+    return linalg.svd(X, full_matrices=False, check_finite=False)[0][:, :filter_rank]
+
+
+def projected_mad(X, U):
     """Return the sensitivity study's trace estimate and scaled second-stage input."""
     d, n = X.shape
-    if not 0 < filter_rank < min(d, n):
-        raise ValueError("The filter rank must be between zero and min(d, n), exclusively")
-    U = linalg.svd(X, full_matrices=False, check_finite=False)[0][:, :filter_rank]
     variance = residual_variance(X, U)
     return d * variance, (1 + sqrt(d / n)) ** 2 * variance
 
@@ -92,35 +98,27 @@ def practical_fit(X, truth, trace, op_norm, fit_seed, C, multiplier, cap):
     def plan(coarse_rank):
         B = ceil(multiplier * coarse_rank)
         # One extra draw distinguishes a binding cap from a budget equal to it.
-        target = practical_trials(MODEL.n, floor(EPSILON * MODEL.n), B, cap + 1, delta=DELTA)
-        T = min(target, cap)
-        record.update(
-            coarse_rank=coarse_rank, batch_size=B, draws=T, cap_binding=target > cap, cap_reached=T == cap
-        )
-        return B, T
+        n = X.shape[1]
+        target = practical_trials(n, floor(EPSILON * n), B, cap + 1, delta=DELTA)
+        record["cap_binding"] = target > cap
+        return B, min(target, cap)
 
     U, rank, _ = RANSAC_PLUS(
         X, EPSILON, trace, op_norm, C=C, delta=DELTA, sampling_plan=plan, seed=fit_seed, stats=record
     )
-    record.update(final_rank=rank, projector_error=projector_error(U, truth))
+    record.update(
+        cap_reached=record["draws"] == cap, final_rank=rank, projector_error=projector_error(U, truth)
+    )
     return record
 
 
 def reference_fits(seed, trial):
     X, truth, fit_seed = observations(REFERENCE, REFERENCE_EPSILON, seed, trial, REFERENCE_STREAM)
     trace, op_norm = SIGMA2, SIGMA2 / REFERENCE.d
-    # Replay Stage 1 once to record the budgets of the unmodified public estimator.
-    q = coarse_stage(X, trace, C=REFERENCE_C, seed=fit_seed).shape[1]
     fits = []
     for delta in REFERENCE_DELTAS:
-        row = {"delta": delta, "coarse_rank": q}
+        row = {"delta": delta}
         try:
-            B, T = sampling_budget(REFERENCE.n, q, REFERENCE_EPSILON, delta=delta, K=K)
-        except InsufficientSamplesError:
-            row.update(
-                status="insufficient", batch_size=None, draws=None, final_rank=None, projector_error=None
-            )
-        else:
             U, rank, _ = RANSAC_PLUS(
                 X,
                 REFERENCE_EPSILON,
@@ -132,9 +130,10 @@ def reference_fits(seed, trial):
                 seed=fit_seed,
                 stats=row,
             )
-            row.update(
-                status="ok", batch_size=B, draws=T, final_rank=rank, projector_error=projector_error(U, truth)
-            )
+        except InsufficientSamplesError:
+            row.update(status="insufficient", final_rank=None, projector_error=None)
+        else:
+            row.update(status="ok", final_rank=rank, projector_error=projector_error(U, truth))
         fits.append(row)
     return {"fit_seed": fit_seed, "fits": fits}
 
@@ -143,7 +142,7 @@ def run_trial(task):
     trial, cfg = task
     seed = cfg["seed"]
     X, truth, fit_seed = observations(MODEL, EPSILON, seed, trial, cfg["random_stream"])
-    trace, op_norm = projected_mad(X)
+    trace, op_norm = projected_mad(X, leading_directions(X, cfg["filter_rank"]))
     fits = [
         practical_fit(X, truth, trace, op_norm, fit_seed, C, multiplier, cfg["trial_cap"])
         for C in cfg["coarse_constants"]
@@ -203,21 +202,16 @@ def protocol(trials=21, seed=20261210, cap=2000):
 def summarize(cfg, trials):
     constants, multipliers = cfg["coarse_constants"], cfg["batch_multipliers"]
     n_trials, truth = cfg["trials_per_cell"], cfg["model"]["rank"]
-    if sorted(row["trial"] for row in trials) != list(range(n_trials)):
-        raise ValueError("Expected one record for each independent trial")
+    trials_by_id = index_records(trials, "trial", expected=range(n_trials))
     grid = {(C, a): [] for C in constants for a in multipliers}
     refs = {delta: [] for delta in cfg["reference"]["deltas"]}
-    for trial in trials:
-        fits = trial["fits"]
-        if len(fits) != len(grid) or {(f["C"], f["batch_multiplier"]) for f in fits} != grid.keys():
-            raise ValueError("Incomplete or duplicate sensitivity cells")
-        for f in fits:
-            grid[f["C"], f["batch_multiplier"]].append(f)
-        reference = trial["reference"]["fits"]
-        if len(reference) != len(refs) or {r["delta"] for r in reference} != refs.keys():
-            raise ValueError("Incomplete or duplicate reference cells")
-        for r in reference:
-            refs[r["delta"]].append(r)
+    for trial in trials_by_id.values():
+        fits = index_records(trial["fits"], "C", "batch_multiplier", expected=grid)
+        for key, fit in fits.items():
+            grid[key].append(fit)
+        reference = index_records(trial["reference"]["fits"], "delta", expected=refs)
+        for delta, fit in reference.items():
+            refs[delta].append(fit)
 
     cells = []
     for (C, a), fits in grid.items():
@@ -254,6 +248,14 @@ def summarize(cfg, trials):
     }
     summary["reference"] = reference
     return summary
+
+
+def validate_report(report):
+    """Check the protocol, paired grid and summaries before reusing saved results."""
+    if report["protocol"] != protocol():
+        raise ValueError("The sensitivity settings differ from the current SM1–SM2 protocol.")
+    if summarize(report["protocol"], report["trials"]) != report["summary"]:
+        raise ValueError("The saved sensitivity summary disagrees with the raw trials.")
 
 
 def draw_figures(cfg, summary, output):
@@ -298,9 +300,7 @@ def draw_figures(cfg, summary, output):
                 q1, q3 = cell["projector_error_quartiles"]
                 top = f"{value:.3f}"
                 bottom = f"[{q1:.3f}, {q3:.3f}]"
-            rgb = np.array(im.cmap(im.norm(value))[:3])
-            linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
-            color = "black" if linear @ [0.2126, 0.7152, 0.0722] > 0.179 else "white"
+            color = heatmap_text_color(im, value)
             ax.text(j, i + 0.16, top, ha="center", va="center", fontsize=10.5, color=color)
             ax.text(
                 j, i - 0.16, bottom, ha="center", va="center", fontsize=10 if is_rank else 8.5, color=color
@@ -326,11 +326,11 @@ def main():
     path = args.output_dir / "sensitivity.json"
     if args.plot_only:
         source = path if path.is_file() else OUTPUT / path.name
+        print(f"Reading sensitivity trials from {source}")
         report = json.loads(source.read_text())
+        validate_report(report)
         cfg = report["protocol"]
-        summary = summarize(cfg, report["trials"])
-        if summary != report["summary"]:
-            raise ValueError("The saved summary disagrees with the raw trials")
+        summary = report["summary"]
     else:
         cfg = protocol()
         tasks = [(i, cfg) for i in range(cfg["trials_per_cell"])]

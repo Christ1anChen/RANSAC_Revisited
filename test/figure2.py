@@ -13,7 +13,14 @@ import json
 from math import sqrt
 from pathlib import Path
 
-from experiment_utils import REPRODUCED, RESULTS, configure_threads, numerical_environment, write_json
+from experiment_utils import (
+    REPRODUCED,
+    RESULTS,
+    configure_threads,
+    heatmap_text_color,
+    numerical_environment,
+    write_json,
+)
 
 if __name__ == "__main__":
     configure_threads()
@@ -28,8 +35,25 @@ CORRUPTION_PERCENT = (*range(0, 50, 5), 49)
 NOISE_LEVELS = (1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 0.0)
 
 
+def protocol(setting=RANK10_MODEL, trials=TRIALS, seed=SEED, coarse_constant=COARSE_CONSTANT):
+    return {
+        "algorithm": "Algorithm 4.1 (coarse_stage)",
+        "setting": asdict(setting),
+        "coarse_constant": coarse_constant,
+        "noise_trace": "sigma2, the known trace of (sigma2/d) * I_d",
+        "noise_order": "Gaussian noise is added to every observation after outlier replacement.",
+        "trials_per_cell": trials,
+        "seed": seed,
+        "pairing": "Independent trials. Each trial shares data, replacement order, Gaussian draws and estimator draws across cells.",
+        "epsilon": [p / 100 for p in CORRUPTION_PERCENT],
+        "replaced_columns": [p * setting.n // 100 for p in CORRUPTION_PERCENT],
+        "sigma2": list(NOISE_LEVELS),
+    }
+
+
 def run_experiment(setting=RANK10_MODEL, trials=TRIALS, seed=SEED, coarse_constant=COARSE_CONSTANT):
-    counts = [p * setting.n // 100 for p in CORRUPTION_PERCENT]
+    settings = protocol(setting, trials, seed, coarse_constant)
+    counts = settings["replaced_columns"]
     ranks = np.empty((len(NOISE_LEVELS), len(counts), trials), dtype=int)
     # The final batch may be rank deficient. Keep its size separate from its rank.
     last_batch = np.zeros_like(ranks)
@@ -51,25 +75,39 @@ def run_experiment(setting=RANK10_MODEL, trials=TRIALS, seed=SEED, coarse_consta
                 ranks[row, column, trial] = basis.shape[1]
 
     return {
-        "protocol": {
-            "algorithm": "Algorithm 4.1 (coarse_stage)",
-            "setting": asdict(setting),
-            "coarse_constant": coarse_constant,
-            "noise_trace": "sigma2, the known trace of (sigma2/d) * I_d",
-            "noise_order": "Gaussian noise is added to every observation after outlier replacement.",
-            "trials_per_cell": trials,
-            "seed": seed,
-            "pairing": "Independent trials. Each trial shares data, replacement order, Gaussian draws and estimator draws across cells.",
-            "epsilon": [p / 100 for p in CORRUPTION_PERCENT],
-            "replaced_columns": counts,
-            "sigma2": list(NOISE_LEVELS),
-        },
+        "protocol": settings,
         "environment": numerical_environment(),
         "rank_axes": ["sigma2", "epsilon", "trial"],
         "coarse_ranks": ranks.tolist(),
         "accepted_batch_size": last_batch.tolist(),  # Zero indicates the ambient fallback.
         "mean_rank_ratio": (ranks.mean(axis=2) / setting.rank).tolist(),
     }
+
+
+def validate_report(report):
+    """Validate the ranks and the doubling schedule independently of the plotted means."""
+    cfg = report["protocol"]
+    if cfg != protocol() or report["rank_axes"] != ["sigma2", "epsilon", "trial"]:
+        raise ValueError("The saved Figure 2 settings differ from the current protocol.")
+    ranks = np.asarray(report["coarse_ranks"])
+    batches = np.asarray(report["accepted_batch_size"])
+    shape = (len(cfg["sigma2"]), len(cfg["epsilon"]), cfg["trials_per_cell"])
+    if (
+        ranks.shape != shape
+        or batches.shape != shape
+        or any(a.dtype.kind not in "iu" for a in (ranks, batches))
+    ):
+        raise ValueError("Expected integer ranks and batch sizes for every Figure 2 trial.")
+    d, n = cfg["setting"]["d"], cfg["setting"]["n"]
+    # Only the ambient fallback has batch size zero. An accepted batch can be rank deficient.
+    accepted = (batches >= 2) & (batches < min(d, n)) & ((batches & (batches - 1)) == 0)
+    valid = np.where(batches == 0, ranks == d, accepted & (ranks >= 0) & (ranks <= batches))
+    if not valid.all():
+        raise ValueError("A coarse rank or batch size is inconsistent with Algorithm 4.1.")
+    ratios = ranks.mean(axis=2) / cfg["setting"]["rank"]
+    if not np.array_equal(ratios, report["mean_rank_ratio"]):
+        raise ValueError("The saved means disagree with the individual trial ranks.")
+    return ratios
 
 
 def plot_figure(report, folder):
@@ -81,12 +119,7 @@ def plot_figure(report, folder):
 
     cfg = report["protocol"]
     epsilons, noise_levels = cfg["epsilon"], cfg["sigma2"]
-    ranks = np.asarray(report["coarse_ranks"])
-    if ranks.shape != (len(noise_levels), len(epsilons), cfg["trials_per_cell"]):
-        raise ValueError("The saved rank array does not match the grid and trial count.")
-    ratios = ranks.mean(axis=2) / cfg["setting"]["rank"]
-    if not np.array_equal(ratios, report["mean_rank_ratio"]):
-        raise ValueError("The saved means disagree with the individual trial ranks.")
+    ratios = validate_report(report)
 
     with plt.rc_context({"font.size": 10, "pdf.fonttype": 42}):
         fig, ax = plt.subplots(figsize=(8.2, 3.6), layout="constrained")
@@ -100,16 +133,13 @@ def plot_figure(report, folder):
         for spine in ax.spines.values():
             spine.set_visible(False)
         for (row, column), ratio in np.ndenumerate(ratios):
-            rgb = np.array(mesh.cmap(mesh.norm(ratio))[:3])
-            linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
-            luminance = linear @ [0.2126, 0.7152, 0.0722]
             ax.text(
                 column + 0.5,
                 row + 0.5,
                 f"{ratio:.2f}",
                 ha="center",
                 va="center",
-                color="black" if luminance > 0.179 else "white",
+                color=heatmap_text_color(mesh, ratio),
                 fontsize=9,
             )
         bar = fig.colorbar(mesh, ax=ax, pad=0.025, aspect=26, ticks=MaxNLocator(nbins=6))
@@ -138,6 +168,7 @@ def main():
     path = args.output_dir / "figure2.json"
     if args.plot_only:
         source = path if path.is_file() else RESULTS / path.name
+        print(f"Reading Figure 2 trials from {source}")
         report = json.loads(source.read_text())
     else:
         report = run_experiment()

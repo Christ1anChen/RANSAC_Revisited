@@ -6,9 +6,10 @@ import unittest
 
 import numpy as np
 
-from experiment_utils import RESULTS, ROOT, clean_draw_chance, practical_trials
+from experiment_utils import RESULTS, ROOT, clean_draw_chance, index_records, practical_trials
 import figure1
 import figure2
+from report import cap_counts
 import section5
 import supplement_accuracy as accuracy
 import supplement_noise as noise
@@ -75,6 +76,7 @@ class ManuscriptResultsTest(unittest.TestCase):
 
     def test_figure1_paired_trials(self):
         report = json.loads((RESULTS / "figure1.json").read_text())
+        figure1.validate_report(report)
         protocol = report["protocol"]
         cfg = figure1.Experiment()
         defaults = figure1.protocol(cfg)
@@ -127,8 +129,29 @@ class ManuscriptResultsTest(unittest.TestCase):
             for method in figure1.METHODS:
                 self.assertEqual(len({r["fits"][method]["seed"] for r in noise}), 1)
 
+    def test_figure1_rejects_stale_or_mislabeled_trials(self):
+        report = json.loads((RESULTS / "figure1.json").read_text())
+        report["protocol"]["maximum_hypotheses"]["noise"] = 1_000
+        with self.assertRaisesRegex(ValueError, "settings"):
+            figure1.validate_report(report)
+        report["protocol"]["maximum_hypotheses"]["noise"] = figure1.Experiment().cap
+        rows = report["trials"]
+        rows.append(rows[0])
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            figure1.validate_report(report, panels=())
+        rows.pop()
+        rows.pop()
+        report["summary"] = figure1.summarize(rows)
+        self.assertEqual(len(figure1.validate_report(report, panels=())), len(rows))
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            figure1.validate_report(report)
+        rows[0]["trial"] = -1
+        with self.assertRaisesRegex(ValueError, "outside"):
+            figure1.validate_report(report, panels=())
+
     def test_figure2_coarse_ranks(self):
         report = json.loads((RESULTS / "figure2.json").read_text())
+        figure2.validate_report(report)
         ranks = np.asarray(report["coarse_ranks"])
         protocol = report["protocol"]
         self.assertEqual(
@@ -140,6 +163,9 @@ class ManuscriptResultsTest(unittest.TestCase):
         batches = np.asarray(report["accepted_batch_size"])
         self.assertEqual(batches.shape, ranks.shape)
         self.assertTrue(np.all((batches >= ranks) & (batches & (batches - 1) == 0)))
+        report["accepted_batch_size"][0][0][0] = 17
+        with self.assertRaisesRegex(ValueError, "batch size"):
+            figure2.validate_report(report)
 
     def test_figure2_protocol(self):
         report = json.loads((RESULTS / "figure2.json").read_text())
@@ -203,6 +229,10 @@ class ManuscriptResultsTest(unittest.TestCase):
             self.assertEqual(replay["final_rank"], row["ranks"][plus])
             self.assertEqual(replay["clean_batches"] > 0, replay["min_outliers"] == 0)
         self.assertFalse(source)
+        self.assertEqual(
+            list(cap_counts(table, report["table1"])),
+            [(0.30, 20, 20, 18, 17, 17), (0.35, 20, 20, 2, 9, 2), (0.40, 20, 20, 2, 1, 0)],
+        )
 
     def test_noise_input_comparison(self):
         report = json.loads((ROOT / "supplement/noise.json").read_text())
@@ -210,13 +240,13 @@ class ManuscriptResultsTest(unittest.TestCase):
         grid = json.loads((ROOT / "supplement/sensitivity.json").read_text())
         checks, reruns = report["figure1"], report["sensitivity"]
         self.assertEqual(noise.summarize(fig, grid, checks, reruns), report["summary"])
-        original = [r for r in fig["trials"] if r["panel"] == "noise"]
+        original = index_records((r for r in fig["trials"] if r["panel"] == "noise"), "value", "trial")
         d = fig["protocol"]["ambient_dimensions"]["noise"]
         figure_cfg = figure1.Experiment()
         self.assertEqual(report["protocol"]["figure1_delta"], figure_cfg.delta)
         self.assertEqual(report["protocol"]["figure1_cap"], figure_cfg.cap)
-        for row, check in zip(original, checks, strict=True):
-            self.assertEqual((row["trial"], row["value"]), (check["trial"], check["sigma2"]))
+        for check in checks:
+            row = original[check["sigma2"], check["trial"]]
             old, known = row["fits"]["RANSAC+"], check["known"]
             self.assertEqual(known["seed"], old["seed"])
             self.assertAlmostEqual(old["noise_trace"], d * old["noise_op_norm"])
@@ -226,17 +256,38 @@ class ManuscriptResultsTest(unittest.TestCase):
             self.check_figure1_budget(figure_cfg, "noise", known)
         cfg = grid["protocol"]
         d, n = cfg["model"]["d"], cfg["model"]["n"]
-        for row, check in zip(grid["trials"], reruns, strict=True):
-            self.assertEqual((row["trial"], row["fit_seed"]), (check["trial"], check["fit_seed"]))
+        pairs = index_records(reruns, "trial")
+        for row in grid["trials"]:
+            check = pairs[row["trial"]]
+            self.assertEqual(row["fit_seed"], check["fit_seed"])
             self.assertAlmostEqual(row["noise_op_norm"], row["noise_trace"] / d * (1 + np.sqrt(d / n)) ** 2)
-            for original, plain, known in zip(row["fits"], check["unscaled"], check["known"], strict=True):
+            unscaled = index_records(check["unscaled"], "C", "batch_multiplier")
+            population = index_records(check["known"], "C", "batch_multiplier")
+            for original in row["fits"]:
+                key = original["C"], original["batch_multiplier"]
+                plain, known = unscaled[key], population[key]
                 for key in ("coarse_batches", "batch_size", "draws"):
                     self.assertEqual(plain[key], original[key])
                 for fit in (plain, known):
-                    for key in ("C", "batch_multiplier"):
-                        self.assertEqual(fit[key], original[key])
                     self.check_coarse(fit, fit["coarse_rank"])
                     self.assertEqual(fit["cap_reached"], fit["draws"] == cfg["trial_cap"])
+
+    def test_noise_pairing_is_independent_of_file_order(self):
+        report = json.loads((ROOT / "supplement/noise.json").read_text())
+        fig = json.loads((RESULTS / "figure1.json").read_text())
+        grid = json.loads((ROOT / "supplement/sensitivity.json").read_text())
+        checks, reruns = report["figure1"][::-1], report["sensitivity"][::-1]
+        for row in reruns:
+            row["known"].reverse()
+        self.assertEqual(noise.summarize(fig, grid, checks, reruns), report["summary"])
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            noise.summarize(fig, grid, checks[1:], reruns)
+        checks[0]["known"]["seed"] += 1
+        with self.assertRaisesRegex(ValueError, "seeds"):
+            noise.summarize(fig, grid, checks, reruns)
+        reruns[0]["unscaled"][0] = reruns[0]["unscaled"][1]
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            noise.paired_grid(grid, reruns)
 
     def test_supplementary_grid_and_reference(self):
         report = json.loads((ROOT / "supplement/sensitivity.json").read_text())
@@ -280,6 +331,9 @@ class ManuscriptResultsTest(unittest.TestCase):
         self.assertEqual(section5.table2(report["methods"]), table)
         self.assertEqual(report["protocol"]["timing"], section5.TIMING_SCOPE)
         self.assertEqual(report["protocol"]["data"], section5.PREPROCESSING)
+        self.assertEqual(
+            report["protocol"]["baselines"], section5.baseline_protocol(section5.WIDTH * section5.HEIGHT)
+        )
         with np.load(RESULTS / "table2_counts.npz") as data:
             frames = data["frame_ids"]
             calibration = report["protocol"]["calibration"]

@@ -87,12 +87,10 @@ python test/supplement_noise.py
 If you use this code or the saved results, please cite the [paper](https://arxiv.org/abs/2504.09648).
 
 ```bibtex
-@article{chen2025ransacrevisited,
-  title   = {{RANSAC} Revisited: An Improved Algorithm for Robust Subspace Recovery under Adversarial and Noisy Corruptions},
-  author  = {Chen, Guixian and Ma, Jianhao and Fattahi, Salar},
-  journal = {arXiv preprint arXiv:2504.09648},
-  year    = {2025},
-  doi     = {10.48550/arXiv.2504.09648},
-  url     = {https://arxiv.org/abs/2504.09648}
+@article{chen2025ransac,
+  title={RANSAC Revisited: An Improved Algorithm for Robust Subspace Recovery under Adversarial and Noisy Corruptions},
+  author={Chen, Guixian and Ma, Jianhao and Fattahi, Salar},
+  journal={arXiv preprint arXiv:2504.09648},
+  year={2025}
 }
 ```

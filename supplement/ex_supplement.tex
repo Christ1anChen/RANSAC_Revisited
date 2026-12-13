@@ -45,101 +45,81 @@
 \label{sec:practical_choices}
 
 \paragraph{Choice of $C$}
-Recall that \Cref{main-alg:first_stage} starts with two samples and doubles
-the batch size until the median distance of the remaining samples to the
-span of the batch is at most $\eta_1=C\sqrt{\tr(\Sigma_\xi)}$.
-Denote the size of the first batch satisfying this condition by $B_1$.
-Although $B_1$ is always a power of two, the dimension of the resulting
-subspace, i.e., $\hat r=\mathrm{rank}(X_{B_1})$, can be strictly smaller.
-For instance, in the noiseless setting of \Cref{main-tab:toy_example},
-a batch of size 16 can span the entire 12-dimensional subspace containing
-both the clean samples and the outliers.
+Increasing $C$ raises the stopping threshold
+$\eta_1=C\sqrt{\tr(\Sigma_\xi)}$ and may allow \Cref{main-alg:first_stage}
+to terminate with a smaller batch. For instance, in the experiment
+of \Cref{fig:sensitivity_fs_rank}, the algorithm doubles the batch
+size from 16 to 32 in 16 of the 21 trials for $C=2$, but in only
+four trials for $C=2.5$.
 
-In the presence of noise, a small value of $C$ may cause the algorithm
-to double the batch size even when the current subspace already
-approximates $\mathcal S^\star$ well. On the other hand, if $C$ is too
-large, the algorithm may terminate before capturing all $\rstar$ directions.
-In particular, increasing $C$ tightens the sufficient condition
-$\sqrt{\tr(\Sigma_\xi)}\leq \frac{t_0}{C+5}\sqrt{\gamma_{\min}^\star}$
-and increases the error bounds in
-\Cref{main-thm::first-stage-formal,main-thm::second-stage-formal}.
-In the noiseless setting, $\eta_1=0$ regardless of the choice of $C$.
+In the absence of noise, $\eta_1=0$ regardless of $C$. Moreover,
+although the batch size is a power of two, its rank $\hat r$ need
+not be. In \Cref{main-tab:toy_example}, for instance, the first
+stage may select 16 samples spanning the entire 12-dimensional
+subspace containing both the clean samples and the outliers.
 
-\paragraph{Choice of $C'$ and $\delta$}
-In \Cref{main-thm::second-stage-formal}, the batch size $B$ and the number
-of iterations $T$ are chosen according to
-\eqref{main-eq:batch_trials}--\eqref{main-eq:second_batch_choice}.
-For the sample sizes considered in our numerical experiments, such a
-choice may not exist. For instance, when $n=500$, $\epsilon=0.2$, and
-$\delta=0.01$, no integer $B$ satisfies \eqref{main-eq:second_batch_choice}
-even if we set $K=1$.
+Our choices of $C$ are empirical. For Gaussian samples with $t_0=1/4$
+and $\delta=0.01$, \Cref{main-thm::first-stage-formal} requires
+$C\geq19$ and $n\geq\lceil1080\log(600)\rceil=6909$. Thus,
+\Cref{main-thm::first-stage-formal,main-thm::second-stage-formal}
+do not apply to our synthetic experiments with $n=500$.
 
-In practice, we choose $B$ proportional to the estimated dimension
-$\hat r$, i.e., $B=\lceil C'\hat r\rceil$, subject to a minimum batch
-size in some experiments. We specify these choices in \Cref{sec:iteration_counts}.
-To see how this choice affects the number of iterations, suppose that
-$m=\lfloor n\epsilon\rfloor$ samples are corrupted. Since we draw
-each batch uniformly without replacement, the probability that it
-consists entirely of clean samples is
-$p_B=\binom{n-m}{B}/\binom{n}{B}$. Thus, the probability of drawing
-at least one such batch in $T$ independent iterations is $1-(1-p_B)^T$.
-We choose the smallest $T$ for which this probability is at least
-$1-\delta$ and then impose an iteration cap $T_{\max}$. This gives
+\paragraph{Choice of $B$ and $T$}
+For $n=500$ and $\delta=0.01$, no integer $B$ satisfies
+\eqref{main-eq:second_batch_choice} with $T_B$ given by
+\eqref{main-eq:batch_trials}. In our experiments, we therefore set
+\[
+ B=\max\{B_{\min},\lceil C'\hat r\rceil\},
+\]
+where $B_{\min}=1$ unless specified otherwise. We retain the
+threshold $\eta_2$ in \eqref{main-eq:batch_noise_threshold} and
+apply it to the singular values of $\widehat X_j/\sqrt B$.
+
+Suppose that $m=\lfloor n\epsilon\rfloor$ samples are corrupted.
+Since we sample uniformly without replacement within each batch,
+the probability of drawing an all-inlier batch is
+\[
+ p_B=\frac{\binom{n-m}{B}}{\binom{n}{B}}.
+\]
+We choose the smallest number of independent draws for which
+$1-(1-p_B)^T\geq1-\delta$, subject to an iteration cap $T_{\max}$.
+Specifically, we set $\delta=0.01$ throughout and take
 \[
  T=\min\left\{T_{\max},
       \left\lceil\frac{\log\delta}{\log(1-p_B)}\right\rceil\right\}.
 \]
 We set $T=1$ if $p_B=1$ and $T=T_{\max}$ if $p_B=0$.
-
-For a fixed $\hat r$, increasing $C'$ can make it less likely to
-draw an all-inlier batch. Thus, either increasing $C'$ or decreasing
-$\delta$ may require more iterations.
-If the required number exceeds $T_{\max}$, the probability of drawing
-an all-inlier batch falls below $1-\delta$. Even when such a batch is
-drawn, RANSAC+ may fail to recover $\mathcal S^\star$, as we illustrate
-in \Cref{sec:iteration_counts}. Throughout our experiments, we apply
-the threshold $\eta_2$ in \eqref{main-eq:batch_noise_threshold} to
-the singular values of $\widehat X_j/\sqrt B$ as in
-\Cref{main-alg:second_stage}. Thus, the choice of $B$ also affects $\eta_2$.
-
-The above choices are empirical. In particular,
-\Cref{main-thm::first-stage-formal,main-thm::second-stage-formal}
-assume $\epsilon\leq0.1$. For Gaussian samples with $t_0=1/4$ and
-$\delta=0.01$, \Cref{main-thm::first-stage-formal} requires
-$C\geq4/t_0+3=19$, and the logarithmic term alone requires
-$n\geq\lceil1080\log(600)\rceil=6909$. Hence, these guarantees
-do not apply to our experiments with $n=500$.
+When the cap is binding, the probability of drawing an all-inlier
+batch falls below $1-\delta$. Even if we draw such a batch, we may
+fail to recover $\mathcal S^\star$, as illustrated in
+\Cref{sec:additional_results}.
 
 \paragraph{Estimation of the noise parameters}
-When $\tr(\Sigma_\xi)$ and $\|\Sigma_\xi\|$ are unknown, we estimate
-them from the data using the median absolute deviation (MAD)
-estimator~\cite{huber1981robust}. For a vector $z$, we denote its
-Gaussian-scaled MAD by
-\[
- s(z)=1.4826\,\operatorname{median}_i\big|z_i-\operatorname{median}_j z_j\big|.
-\]
-For the synthetic data, we apply the MAD estimator after projecting
-out the leading singular directions. For the video sequence, we apply
-it to the intensity of each pixel across frames.
+For a vector $z$, let $s(z)$ denote the median absolute deviation
+(MAD) scaled for Gaussian noise~\cite{huber1981robust}, i.e.,
+\begin{equation}
+\label{eq:scaled_mad}
+ s(z)=1.4826\,\operatorname{median}_i
+ \big|z_i-\operatorname{median}_j z_j\big|.
+\end{equation}
+We apply $s$ to the residuals after projection in the synthetic
+experiments and to the intensity of each pixel across frames in
+the video experiment.
 
 \section{Sensitivity and Robustness Analysis}
 \label{sec:sensitivity_study}
 
-To evaluate the sensitivity of RANSAC+ to the choices of $C$ and $C'$,
-we consider a variation of the toy example in \Cref{main-tab:toy_example}
-with $n=500$, $d=100$, $\rstar=10$, and $\epsilon=0.2$. As before,
-the clean samples and the outliers are drawn from two orthogonal
-subspaces of dimensions 10 and 2, respectively. Here, we set all
-nonzero eigenvalues of $\Sigma^\star$ to 1 and those of
-$\widehat\Sigma$ to 10. We further add independent Gaussian noise with covariance
-$\Sigma_\xi=(\sigma^2/d)I_d$ to each sample, including the outliers,
-where $\sigma^2=0.01$.
+To evaluate the sensitivity of RANSAC+ to $C$ and $C'$, we modify
+the toy example in \Cref{main-tab:toy_example} as follows. We fix
+$\epsilon=0.2$, set the nonzero eigenvalues of $\Sigma^\star$ and
+$\widehat\Sigma$ to 1 and 10, respectively, and add independent
+Gaussian noise with covariance $(\sigma^2/d)I_d$ to each sample,
+including the outliers, where $\sigma^2=0.01$.
 
-We set $B=\lceil C'\hat r\rceil$ and use the same $\delta=0.01$ and
+We choose the ranges of $C$ and $C'$ in preliminary experiments
+and conduct 21 independent trials. Within each trial, we use the
+same data and random seed for all 36 pairs $(C,C')$. We set
 $T_{\max}=20{,}000$ as in \Cref{main-fig:RANSAC_compare}.
-After choosing the ranges of $C$ and $C'$ in preliminary experiments,
-we conduct 21 independent trials. Within each trial, we use the same
-data and random seed for all 36 choices of $(C,C')$.
 
 \begin{figure}[htbp]
 \centering
@@ -165,48 +145,47 @@ in at least 17 of the 21 trials for every pair $(C,C')$ with $C\geq2.5$.
 For $C=2$, however, increasing $C'$ from $1.25$ to $1.5$ reduces the
 number of successful trials from 19 to 6.
 
-To see why, recall that $B=\lceil C'\hat r\rceil$. In five trials,
-the first stage returns $\hat r=16$ and both choices of $C'$ yield
-$\tilde r=10$. In the remaining 16 trials, $\hat r=32$ and both
-choices reach the cap of $20{,}000$ iterations. Increasing $C'$ from
-$1.25$ to $1.5$ increases $B$ from 40 to 48. Consequently, the
-probability of drawing at least one all-inlier batch drops from
-$82.73\%$ to $21.56\%$. Of these 16 trials, RANSAC+ recovers the
-true rank in 14 for $C'=1.25$ and in only one for $C'=1.5$.
+To see why, consider the 16 trials in which $\hat r=32$. Increasing
+$C'$ from $1.25$ to $1.5$ increases $B$ from 40 to 48. Both choices
+require more than $20{,}000$ iterations to draw an all-inlier batch
+with probability $0.99$. With $T=20{,}000$, this probability drops
+from $82.73\%$ to $21.56\%$, and the number of successful trials
+drops from 14 to one. In the five trials with $\hat r=16$, both
+choices recover the true rank.
 
-\Cref{fig:sensitivity} reports the median and quartiles of the subspace
-recovery error over all 21 trials. As in \Cref{main-tab:toy_example},
-we use $\mathrm{dist}(\widehat{\mathcal S},\mathcal S^\star)$, which equals one
-whenever $\tilde r\neq\rstar$. For $C=2$, increasing $C'$ from $1$ to
-$1.25$ changes the median error only slightly, from $0.050$ to
-$0.051$, whereas the 75th percentile increases from
-$0.057$ to $0.095$.
+The median recovery error alone can obscure the variability across
+trials. For instance, when $C=2$, increasing $C'$ from $1$ to $1.25$
+changes the median error from $0.050$ to $0.051$, whereas the
+75th percentile increases from $0.057$ to $0.095$
+(\Cref{fig:sensitivity}). We include all trials, even those with
+$\tilde r\neq\rstar$, for which the subspace distance equals one.
 
 \paragraph{Effect of estimating the noise parameters}
-We repeat the experiments in \Cref{fig:sensitivity_fs_rank,fig:sensitivity}
-with the true values $\tr(\Sigma_\xi)=0.01$ and $\|\Sigma_\xi\|=10^{-4}$
-in place of their MAD estimates, keeping the data and random seeds fixed.
+To evaluate the effect of noise estimation on subspace recovery,
+we repeat the preceding experiments with the true values
+$\tr(\Sigma_\xi)=0.01$ and $\|\Sigma_\xi\|=10^{-4}$, keeping the
+data and random seeds fixed.
 
-Since the noise in this example is isotropic, we estimate a common
-variance for all $d$ coordinates. Let $R$ denote the residual after
-removing the 50 leading singular components of $X$. We set
+In \Cref{fig:sensitivity_fs_rank,fig:sensitivity}, we remove the
+50 leading singular components of $X$ and denote the residual by $R$.
+Since the noise is isotropic, we estimate the common variance by
 \[
- \hat v=\frac{1}{d-50}\sum_{i=1}^d s(R_{i,:})^2.
+ \hat v=\frac{1}{d-50}\sum_{i=1}^d s(R_{i,:})^2,
 \]
-In \Cref{fig:sensitivity_fs_rank,fig:sensitivity}, we use $d\hat v$
-and $(1+\sqrt{d/n})^2\hat v$ as estimates of $\tr(\Sigma_\xi)$ and
-$\|\Sigma_\xi\|$, respectively. Omitting the factor $(1+\sqrt{d/n})^2$
-leaves the estimated rank and the recovery error unchanged in all 756 runs.
+where $s(\cdot)$ is defined in \eqref{eq:scaled_mad}.
+We use $d\hat v$ and $(1+\sqrt{d/n})^2\hat v$ to estimate
+$\tr(\Sigma_\xi)$ and $\|\Sigma_\xi\|$, respectively. Omitting the
+factor $(1+\sqrt{d/n})^2$ leaves the estimated rank and the recovery
+error unchanged in all 756 runs.
 
 \begin{table}[htbp]
 \centering
-\caption{RANSAC+ with estimated and true noise parameters. The trace
-and operator norm are medians over 21 data sets. For each data set,
-we consider all 36 pairs $(C,C')$ in \Cref{fig:sensitivity_fs_rank}.
-The last three columns give the fraction of runs that reach the cap
-of $20{,}000$ iterations, the fraction that recover $\rstar=10$, and
-the median subspace recovery error, respectively. We compute all three
-quantities over the $21\times36=756$ runs in each row.}
+\caption{Effect of noise estimation on RANSAC+. The trace and operator
+norm are medians over 21 data sets. For each data set, we consider
+all 36 pairs $(C,C')$ in \Cref{fig:sensitivity_fs_rank}. The last
+three columns give the fraction of the 756 runs that reach $20{,}000$
+iterations, the fraction that recover $\rstar=10$, and the median
+subspace recovery error, respectively.}
 \label{tab:noise_inputs}
 \small
 \setlength{\tabcolsep}{3.5pt}
@@ -218,54 +197,118 @@ True values & $0.01000$ & $1.000\times10^{-4}$ & $44/756$ & $712/756$ & $0.1297$
 \end{tabular}
 \end{table}
 
-As shown in \Cref{tab:noise_inputs}, RANSAC+ recovers the true rank
-in $88.1\%$ of the runs using the MAD estimates, compared with $94.2\%$
-when the noise parameters are known. The median subspace recovery
-errors in the two cases are comparable ($0.1264$ and $0.1297$,
-respectively).
+As shown in \Cref{tab:noise_inputs}, estimating the noise parameters
+reduces the frequency of exact rank recovery from $94.2\%$ to $88.1\%$.
+The median subspace recovery errors are comparable in the two cases.
+
+\paragraph{Comparison with \Cref{main-fig:first_stage}}
+For $C=2$, $\epsilon=0.2$, and $\sigma^2=0.01$,
+\Cref{main-fig:first_stage} reports an average ratio $\hat r/\rstar$
+of $2.00$. Computing the same average over the 21 trials in
+\Cref{fig:sensitivity_fs_rank} gives $2.82$. The two experiments
+differ in both the eigenvalues of $\Sigma^\star$ and $\widehat\Sigma$
+and the use of the MAD estimator. To isolate the effect of noise
+estimation, we rerun the first stage on the same 21 data sets with
+the true trace $\tr(\Sigma_\xi)$. The average ratio decreases from
+$2.82$ to $1.90$, and the median $\hat r$ decreases from 32 to 16.
 
 \section{Experimental Settings}
 \label{sec:iteration_counts}
 
-In the main text, we conduct 20 independent trials per synthetic
-setting and use the same samples for all methods within each trial.
-We set $\delta=0.01$ for RANSAC+ and include all trials, even when
-the iteration cap is reached. Our
-\href{https://github.com/Christ1anChen/RANSAC_Revisited}{GitHub repository}
-provides the code and individual results, together with the
-\href{https://github.com/Christ1anChen/RANSAC_Revisited/blob/main/test/README.md}{random
-seeds, stopping criteria, and iteration counts} for each method.
+In this section, we give the parameter choices for the experiments
+in the main text and explain how we obtain and evaluate the
+foreground masks in the video experiment. For the source code and further implementation
+details, please see our
+\href{https://github.com/Christ1anChen/RANSAC_Revisited}{GitHub repository}.
 
-\paragraph{Toy example in \Cref{main-tab:toy_example}}
-We choose $\epsilon n$ of the $n=500$ samples uniformly at random and
-replace them by outliers. We selected the eigenvalues in
-\Cref{main-tab:toy_example} after preliminary experiments examining
-the failure of STE, FMS, GGD, and RF under contamination and the
-accuracy of RANSAC+ under Gaussian noise. The example itself is
-noiseless. We provide all competing methods with $\rstar=10$.
-For RANSAC+, we set $C=1$ and
-\[
- B=\max\left\{26,\min\left\{
- \left\lceil\frac{\hat r}{1-2\epsilon}\right\rceil,
- \left\lceil2.55\hat r\right\rceil\right\}\right\}.
-\]
-We cap both RANSAC and RANSAC+ at $200{,}000$ iterations. RANSAC
-requires 1 to 513 iterations. For $\epsilon\leq0.25$, RANSAC+ uses
-$B=26$ and at most $10{,}223$ iterations, recovering $\mathcal S^\star$
-exactly in all 120 trials. In the noiseless case, we regard recovery
-as exact if $\mathrm{dist}(\widehat{\mathcal S},\mathcal S^\star)<10^{-7}$.
-Among the competing methods, only FMS and RPCA reach their iteration
-limits. FMS uses all 200 iterations in 78 of 180 trials. In 35 trials,
-RPCA uses all 45 iterations for at least one rank.
+\paragraph{Synthetic experiments}
+Within each trial, we use the same samples for all methods.
+In \Cref{main-tab:toy_example}, we give all competing methods
+the true rank $\rstar=10$. For RANSAC+, we set $C=1$, $B_{\min}=26$, and
+$C'=\min\{1/(1-2\epsilon),2.55\}$. In \Cref{main-fig:RANSAC_compare},
+we set $C=1.35$ and choose $(B_{\min},C')$ to be $(20,1.4)$,
+$(20,1.5)$, and $(16,1.39)$ for the left, middle, and right panels,
+respectively. We chose the last pair in preliminary timing experiments.
+
+\emph{Noise estimation.} In \Cref{main-fig:RANSAC_compare} (middle),
+we compute the 50 trailing left singular vectors of the matrix
+formed by the first 250 samples and project the remaining 250
+samples onto these directions. Let $z$ denote the vector of the
+resulting coordinates. With $s(\cdot)$ as in \eqref{eq:scaled_mad},
+we estimate $\tr(\Sigma_\xi)$ and
+$\|\Sigma_\xi\|$ by $d\,s(z)^2$ and $s(z)^2$, respectively.
+In \Cref{main-fig:first_stage}, we use the true trace
+$\tr(\Sigma_\xi)=\sigma^2$ and set $C=2$.
+
+\emph{Comparison with RANSAC.} In the absence of noise, RANSAC
+stops once more than half the samples lie within
+$10^{-7}$ radians of the candidate subspace. In
+\Cref{main-fig:RANSAC_compare} (middle), we give RANSAC $\rstar=10$
+and select the subspace with the most samples within $0.1$ radians.
+
+\paragraph{Video experiment in \Cref{main-tab:video_results} and \Cref{main-fig:visual_reconstructions}}
+We use frames 1 through 3600 in grayscale without centering.
+For RPCA, we retain the original pixel intensities. For the other
+methods, we rescale the
+intensities to $[0,1]$ and express the frames in an orthonormal basis
+for their span.
+
+For each pixel, we compute the scaled MAD of its intensity over
+200 randomly selected frames. We estimate $\tr(\Sigma_\xi)$ and
+$\|\Sigma_\xi\|$ by the sum and maximum of the squared MADs,
+respectively. With $C=1.15$ and $C'=5$, RANSAC+ returns $\hat r=4$
+in the first stage and uses batches of size 20 in the second stage.
+Here $\epsilon=0.4$ only determines the number of iterations.
+Since moving objects occupy part of a frame and snowfall may be
+correlated across frames, this experiment does not directly test
+our assumptions of column corruption and independent Gaussian noise.
+
+\emph{Foreground detection.} For each method, we compute the absolute
+residual $a_t=|x_t-\mathrm{P}_{\widehat{\mathcal S}}x_t|$ on the
+$[0,1]$ scale. We use \eqref{eq:scaled_mad} to compute $s(a_t)$
+across the pixels of frame $t$ and classify pixel $i$ as foreground
+if $(a_t)_i>6s(a_t)$. To remove small, isolated detections, we
+apply a morphological opening with a $7\times7$ square. This
+operation first shrinks the foreground regions (erosion) and then
+expands the surviving regions (dilation).
+
+\emph{Parameter selection and evaluation.} To improve the F-measure
+of RANSAC+, we first tune $C$ and $C'$ on the 140 frames
+$800,810,\ldots,2190$. With $C$ and $C'$ fixed, we then tune the
+threshold multiplier and the size of the square on the same frames.
+We use the resulting foreground detection rule for all methods.
+
+For \Cref{main-tab:video_results}, we pool the pixel counts over all
+2801 frames from 800 through 3600, including the 140 used for tuning.
+We count only pixels labeled 255 (foreground) or 0 (background)
+within the region of interest.
+
+\emph{Runtime.} Fitting STE, FMS, GGD, RPCA, and RANSAC+ takes
+$3.15$, $5.35$, $11.55$, $457.64$, and $2.41$ seconds, respectively,
+excluding preprocessing, noise estimation, tuning, and evaluation.
+
+\section{Additional Numerical Results}
+\label{sec:additional_results}
+
+We examine whether the iteration cap explains the failures of
+RANSAC+ in \Cref{main-tab:toy_example} and whether the shorter
+runtimes in \Cref{main-fig:RANSAC_compare} (right) come at the
+expense of recovery accuracy. Throughout this section, we regard
+recovery as exact if
+$\mathrm{dist}(\widehat{\mathcal S},\mathcal S^\star)<10^{-7}$.
+
+\paragraph{Effect of the iteration cap}
+In all 60 trials with $\epsilon\geq0.30$, the first stage returns
+a 12-dimensional subspace containing $\mathcal S^\star$ and the
+second stage reaches the cap of $200{,}000$ iterations. To see
+why recovery fails in some of these trials, we count the inliers
+in each batch after running the algorithm.
 
 \begin{table}[htbp]
 \centering
-\caption{RANSAC+ at the three highest corruption levels in
-\Cref{main-tab:toy_example}. For $T=200{,}000$, we compare the probability
-of drawing at least one
-all-inlier batch with the observed frequency over 20 trials. The last
-two columns give the fractions of trials with $\tilde r=10$ and exact
-subspace recovery, respectively.}
+\caption{Probability and observed frequency of drawing an all-inlier
+batch in \Cref{main-tab:toy_example}. The last two columns give the
+fractions of trials with $\tilde r=10$ and exact recovery, respectively.}
 \label{tab:cap_accuracy}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -280,126 +323,26 @@ $0.40$ & 31 & $1.37\%$ & $2/20$ & $1/20$ & $0/20$\\ \hline
 \end{tabular}
 \end{table}
 
-In all 60 trials in \Cref{tab:cap_accuracy}, the first stage returns
-$\hat r=12$ and the second stage reaches the cap. As $\epsilon$
-increases from $0.30$ to $0.40$, the probability of drawing an
-all-inlier batch drops from $95.25\%$ to $1.37\%$. The cap alone,
-however, cannot explain all the failures. At $\epsilon=0.40$, both
-trials with an all-inlier batch also contain a batch with at most
-seven inliers. Since the outliers lie in a two-dimensional subspace,
-the latter batch has rank at most nine. In the noiseless case,
-\Cref{main-alg:second_stage} selects a batch of minimum rank and hence
-discards the all-inlier batch of rank ten.
+At both $\epsilon=0.35$ and $\epsilon=0.40$, RANSAC+ draws an
+all-inlier batch in only two of the 20 trials (\Cref{tab:cap_accuracy}).
+It recovers $\mathcal S^\star$ in both trials at $\epsilon=0.35$
+and in neither at $\epsilon=0.40$.
 
-\paragraph{Comparison with RANSAC in \Cref{main-fig:RANSAC_compare}}
-We use the model in \Cref{main-tab:toy_example} with $\epsilon=0.1$.
-In the left and right panels, we vary $\rstar$ over $2,10,20,30,40$
-and keep the smallest nonzero eigenvalue of
-$\Sigma^\star$ at $0.25$ and the other nonzero eigenvalues at one.
-We give RANSAC $r=\rstar+1$ in the left panel and $r=\rstar$ in the
-other two panels.
-For RANSAC+, we set $C=1.35$ and $B=\max\{B_{\min},\lceil C'\hat r\rceil\}$
-as in \Cref{tab:figure1_draws}. Only RANSAC reaches the common cap of
-$20{,}000$ iterations, in all 100 trials in the middle panel.
+To see why, recall that in the absence of noise,
+\Cref{main-alg:second_stage} selects a batch of minimum rank.
+In the two trials at $\epsilon=0.40$, RANSAC+ also draws batches
+with only seven and six inliers, respectively. Since the outliers
+span only two dimensions, these batches have rank at most nine
+and eight, both below the rank of an all-inlier batch. Thus, the
+cap alone cannot explain the failures.
 
-\begin{table}[htbp]
-\centering
-\caption{Batch sizes and iteration counts in \Cref{main-fig:RANSAC_compare}.
-Here $B$ and $T$ refer to the second stage of RANSAC+. At each noise
-level in the middle panel, $(B,T)=(24,60)$ in one trial and $(48,945)$
-in the other 19. The last row extends the right panel to $\rstar=50$.}
-\label{tab:figure1_draws}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccccc}
-\hline
-Panel & $d$ & $(B_{\min},C')$ & $B$ & $T$ & RANSAC iterations\\ \hline
-Left & 100 & $(20,1.4)$ & 20--59 & 38--3490 & 1--98\\
-Middle & 100 & $(20,1.5)$ & 24 or 48 & 60 or 945 & $20{,}000$\\
-Right & $10{,}000$ & $(16,1.39)$ & 16--59 & 24--3490 & 1--184\\
-$\rstar=50$ & $10{,}000$ & $(16,1.39)$ & 73 & $19{,}338$ & 30--1677\\ \hline
-\end{tabular}
-\end{table}
-
-In the noiseless experiments, RANSAC terminates once more than half
-the samples make an angle of at most $10^{-7}$ radians with the
-candidate subspace. In the middle panel, we increase the tolerance
-to $0.1$ radians and select the subspace with the most inliers.
-
-\paragraph{Gaussian noise}
-In the middle panel, we fix $\rstar=10$ and add independent Gaussian
-noise with covariance $(\sigma^2/d)I_d$ to each sample, where
-$\sigma^2\in\{10^{-5},10^{-4},10^{-3},10^{-2},10^{-1}\}$. We project
-the last 250 samples onto the 50 trailing left singular vectors of
-the first 250 samples. Denoting the resulting coordinates by $z$, we
-estimate $\tr(\Sigma_\xi)$ and $\|\Sigma_\xi\|$ by $d\,s(z)^2$ and
-$s(z)^2$, respectively. Replacing these estimates by their true values
-leaves $\tilde r=10$ and the recovery error unchanged in all 100 trials.
-
-\paragraph{Runtime}
-In the right panel, we run the two methods sequentially on one BLAS
-thread, alternating their order. We fix the parameters after preliminary
-experiments and time each fit, including the choice of $B$ and $T$
-for RANSAC+. The median and quartiles include both trials in which
-RANSAC+ overestimates $\rstar$
-by one, at $\rstar=10$ and $30$. For $\rstar=40$ and $50$, both methods
-recover $\mathcal S^\star$ exactly in all 20 trials per dimension.
-The median runtimes of RANSAC+ are $0.384$ and $2.499$ seconds,
-respectively, compared with $1.874$ and $11.267$ seconds for RANSAC.
-
-\paragraph{First-stage estimation in \Cref{main-fig:first_stage}}
-We use the model of \Cref{main-tab:toy_example} with the five noise
-levels above and the noiseless case. For each $(\epsilon,\sigma^2)$,
-we run only \Cref{main-alg:first_stage} with $C=2$ and the true
-trace $\tr(\Sigma_\xi)=\sigma^2$.
-The mean ratio $\hat r/\rstar$ over 20 trials ranges from $1.00$ to
-$2.64$ across the 66 settings. None of the 1320 trials yields $\hat r<10$.
-
-For $\epsilon=0.2$ and $\sigma^2=0.01$, the mean ratio is $2.00$.
-In \Cref{fig:sensitivity_fs_rank}, we use different eigenvalues and
-estimate the noise trace by MAD. The estimated trace falls below its
-true value in all 21 trials, leading to a smaller threshold $\eta_1$.
-For $C=2$, replacing this estimate by the true trace on the same data
-reduces the mean ratio from $2.82$ to $1.90$ and the median $\hat r$
-from 32 to 16.
-
-\paragraph{Foreground--background separation}
-For \Cref{main-tab:video_results} and \Cref{main-fig:visual_reconstructions},
-we use the first 3600 grayscale frames of CDnet \emph{snowFall} without
-centering. We set $r=5$ for STE, FMS, GGD, and RPCA. RPCA uses the
-original intensities. For the other methods, we rescale the intensities
-to $[0,1]$ and express the frames in an orthonormal basis for their span.
-
-For each pixel, we compute the scaled MAD of its intensity over
-200 randomly selected frames. We estimate $\tr(\Sigma_\xi)$ and
-$\|\Sigma_\xi\|$ by the sum and maximum of the squared MADs,
-respectively. With $C=1.15$, $C'=5$, and $\epsilon=0.4$,
-RANSAC+ returns $\hat r=4$ and $\tilde r=1$
-after $130{,}488$ batches of size 20, below the cap of $10^6$.
-No competing method reaches its iteration limit.
-
-For each method, let $a_t=|x_t-\mathrm{P}_{\widehat{\mathcal S}}x_t|$
-on the $[0,1]$ scale. We classify pixel $i$ as foreground if
-$(a_t)_i>6s(a_t)$ and apply a morphological opening with a $7\times7$
-square. We first select $C$ and $C'$ and then the common detection
-parameters. In both steps, we maximize the F-measure of RANSAC+ on
-frames $800,810,\ldots,2190$. These 140 frames also enter the evaluation.
-
-We pool the pixel counts over frames 800 through 3600, using only
-labels 255 (foreground) and 0 (background) in the full $720\times480$
-image. Of these 2801 frames, 1931 contain no labeled foreground.
-In frame 900 of \Cref{main-fig:visual_reconstructions}, RANSAC+
-detects 6797 of 8996 foreground pixels and misclassifies 4620
-background pixels.
-
-The fitting times for STE, FMS, GGD, RPCA, and RANSAC+ are $3.15$,
-$5.35$, $11.55$, $457.64$, and $2.41$ seconds, respectively, excluding
-preprocessing, noise estimation, parameter selection, and scoring.
-
-Here $\epsilon$ only determines the number of iterations. Moving
-objects generally occupy part of a frame, and snowfall may be correlated
-across frames. Thus, this application does not directly test our
-assumptions of column corruption and independent Gaussian noise.
+\paragraph{Recovery at larger ranks}
+We extend the runtime comparison in \Cref{main-fig:RANSAC_compare}
+(right) to $\rstar=50$, keeping all other parameters fixed.
+At $\rstar=40$ and $50$, both methods recover $\mathcal S^\star$
+exactly in all 20 trials. The median runtimes of RANSAC+ are
+$0.384$ and $2.499$ seconds, respectively, compared with $1.874$
+and $11.267$ seconds for RANSAC.
 
 \bibliographystyle{siamplain}
 \bibliography{references}

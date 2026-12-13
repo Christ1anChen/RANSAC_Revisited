@@ -1,15 +1,31 @@
-# Compile the main article when the supplement needs its cross-references.
-# If the project already has a latexmkrc, merge this rule into that file.
-add_cus_dep('tex', 'aux', 0, 'ransac_article_labels');
-sub ransac_article_labels {
-    my ($article) = @_;
-    return 0 unless $article =~ m{^(?:\./)?(?:Siam/)?ex_article_ver6$};
-    return 0 if $article eq $root_filename;
+# Compile the article and supplement without recursively building each other.
+use File::Copy ();
+use File::Temp ();
+add_cus_dep('tex', 'aux', 0, 'ransac_labels') unless $ENV{RANSAC_BUILDING_LABELS};
+sub ransac_labels {
+    my ($doc) = @_;
+    return 0 unless $doc =~ m{^(?:\./)?(?:Siam/)?(?:ex_article_ver6|ex_supp|ex_supplement(?:_ver2)?)$};
+    return 0 if "$doc.tex" eq $texfile_name;
 
-    # The article can live in Siam/ with shared files at the project root.
+    local $ENV{RANSAC_BUILDING_LABELS} = 1;
+    my $root = Cwd::getcwd();
     local @ENV{qw(TEXINPUTS BIBINPUTS BSTINPUTS)} =
-        map { join($search_path_separator, '.', Cwd::getcwd(), $ENV{$_} // '') }
+        map { join($search_path_separator, '.', $root, $ENV{$_} // '') }
         qw(TEXINPUTS BIBINPUTS BSTINPUTS);
+
+    # Overleaf calls the primary file output.aux. Give the other document
+    # a private copy under the source name so its references resolve too.
+    my $labels;
+    if (-f $aux_main) {
+        $labels = File::Temp->newdir(DIR => $root);
+        my $dir = "$labels";
+        if ($texfile_name =~ m{(?:^|/)Siam/[^/]+\.tex$}) {
+            $dir .= '/Siam';
+            mkdir $dir or die "Creating $dir: $!";
+        }
+        File::Copy::copy($aux_main, "$dir/$tex_basename.aux") or die "Copying $aux_main: $!";
+        $ENV{TEXINPUTS} = join($search_path_separator, "$labels", $ENV{TEXINPUTS});
+    }
     return system('latexmk', '-pdf', '-interaction=nonstopmode',
-                  '-halt-on-error', '-cd', "$article.tex");
+                  '-halt-on-error', '-cd', "$doc.tex");
 }

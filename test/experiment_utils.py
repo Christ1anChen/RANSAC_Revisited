@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 DELTA = 0.01
+DEFAULT_DRAW_CAP = 20_000  # Figure 1, SM1–SM2 and their paired noise checks.
 DEFAULT_WORKERS = min(4, os.cpu_count() or 1)
 BLAS_THREAD_VARIABLES = (
     "OPENBLAS_NUM_THREADS",

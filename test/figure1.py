@@ -16,6 +16,7 @@ import signal
 from time import perf_counter
 
 from experiment_utils import (
+    DEFAULT_DRAW_CAP,
     DEFAULT_WORKERS,
     DELTA,
     REPRODUCED,
@@ -57,7 +58,7 @@ class Experiment:
     coarse_constant: float = 1.35
     batch_multiplier: float = 1.4
     minimum_batch: int = 20
-    cap: int = 20_000
+    cap: int = DEFAULT_DRAW_CAP
     delta: float = DELTA
     noise_batch_multiplier: float = 1.5
     noise_minimum_batch: int = 20

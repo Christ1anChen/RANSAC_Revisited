@@ -1,7 +1,7 @@
 """Check the manuscript summaries using the saved trials, without fitting any models."""
 
 import json
-from math import ceil, floor
+from math import ceil, comb, floor, log, log1p
 import unittest
 
 import numpy as np
@@ -19,6 +19,17 @@ import table1
 
 
 class ManuscriptResultsTest(unittest.TestCase):
+    def check_sensitivity_budget(self, fit, cfg):
+        # Compute the target directly from the binomial coefficients for this grid.
+        n, cap = cfg["model"]["n"], cfg["trial_cap"]
+        batch = ceil(fit["batch_multiplier"] * fit["coarse_rank"])
+        p = comb(n - floor(cfg["epsilon"] * n), batch) / comb(n, batch)
+        target = ceil(log(cfg["delta"]) / log1p(-p))
+        self.assertEqual(fit["batch_size"], batch)
+        self.assertEqual(fit["draws"], min(target, cap))
+        self.assertEqual(fit["cap_reached"], target >= cap)
+        self.assertEqual(fit["cap_binding"], target > cap)
+
     def check_coarse(self, stats, rank):
         batches = stats["coarse_batches"]
         self.assertEqual(batches, [2**i for i in range(1, len(batches) + 1)])
@@ -255,6 +266,8 @@ class ManuscriptResultsTest(unittest.TestCase):
             self.check_coarse(known, known["coarse_rank"])
             self.check_figure1_budget(figure_cfg, "noise", known)
         cfg = grid["protocol"]
+        self.assertEqual(report["protocol"]["sensitivity_cap"], cfg["trial_cap"])
+        self.assertEqual(report["protocol"]["sensitivity_delta"], cfg["delta"])
         d, n = cfg["model"]["d"], cfg["model"]["n"]
         pairs = index_records(reruns, "trial")
         for row in grid["trials"]:
@@ -266,11 +279,26 @@ class ManuscriptResultsTest(unittest.TestCase):
             for original in row["fits"]:
                 key = original["C"], original["batch_multiplier"]
                 plain, known = unscaled[key], population[key]
-                for key in ("coarse_batches", "batch_size", "draws"):
+                for key in ("coarse_batches", "batch_size", "draws", "final_rank", "projector_error"):
                     self.assertEqual(plain[key], original[key])
                 for fit in (plain, known):
                     self.check_coarse(fit, fit["coarse_rank"])
-                    self.assertEqual(fit["cap_reached"], fit["draws"] == cfg["trial_cap"])
+                    self.check_sensitivity_budget(fit, cfg)
+
+    def test_supplementary_noise_table(self):
+        report = json.loads((ROOT / "supplement/noise.json").read_text())
+        grid = json.loads((ROOT / "supplement/sensitivity.json").read_text())
+        fits, _ = noise.paired_grid(grid, report["sensitivity"])
+        # Recompute the last three columns of Table SM1 from the paired fits.
+        for name, expected in (
+            ("mad", (104, 666, 0.1264)),
+            ("known", (44, 712, 0.1297)),
+        ):
+            with self.subTest(inputs=name):
+                capped = sum(f["cap_reached"] for f in fits[name])
+                correct = sum(f["final_rank"] == 10 for f in fits[name])
+                median = np.median([f["projector_error"] for f in fits[name]])
+                self.assertEqual((capped, correct, round(median, 4)), expected)
 
     def test_noise_pairing_is_independent_of_file_order(self):
         report = json.loads((ROOT / "supplement/noise.json").read_text())
@@ -294,15 +322,30 @@ class ManuscriptResultsTest(unittest.TestCase):
         self.assertEqual(report["protocol"], supplement.protocol())
         self.assertEqual(supplement.summarize(report["protocol"], report["trials"]), report["summary"])
         self.assertEqual(len(report["summary"]["cells"]), 36)
-        cap = report["protocol"]["trial_cap"]
+        cfg = report["protocol"]
+        figure_cfg = figure1.Experiment()
+        self.assertEqual((cfg["trial_cap"], cfg["delta"]), (figure_cfg.cap, figure_cfg.delta))
         for trial in report["trials"]:
             for fit in trial["fits"]:
                 self.check_coarse(fit, fit["coarse_rank"])
-                self.assertEqual(fit["cap_reached"], fit["draws"] == cap)
-                self.assertFalse(fit["cap_binding"] and not fit["cap_reached"])
+                self.check_sensitivity_budget(fit, cfg)
             for fit in trial["reference"]["fits"]:
                 self.check_coarse(fit, fit["coarse_rank"])
                 self.assertNotIn("cap_reached", fit)
+
+    def test_supplementary_delta_experiment(self):
+        data = json.loads((ROOT / "supplement/sensitivity.json").read_text())
+        expected = {0.1: (120, 46, 0.0286), 0.01: (140, 68, 0.0285), 0.001: (159, 97, 0.0283)}
+        self.assertEqual(len(data["trials"]), 21)
+        errors = {delta: [] for delta in expected}
+        for trial in data["trials"]:
+            fits = index_records(trial["reference"]["fits"], "delta", expected=expected)
+            for delta, fit in fits.items():
+                self.assertEqual((fit["batch_size"], fit["draws"]), expected[delta][:2])
+                self.assertEqual(fit["final_rank"], 10)
+                errors[delta].append(fit["projector_error"])
+        for delta, values in errors.items():
+            self.assertEqual(round(np.median(values), 4), expected[delta][2])
 
     def test_sensitivity_rank_counts_and_error_quartiles(self):
         report = json.loads((ROOT / "supplement/sensitivity.json").read_text())

@@ -126,6 +126,11 @@ def main():
     sensitivity.validate_report(grid)
     if extra["protocol"] != accuracy.protocol(figure1.Experiment(), table):
         raise ValueError("The supplementary accuracy settings differ from the current protocol.")
+    cap = grid["protocol"]["trial_cap"]
+    if checks["protocol"].get("sensitivity_cap") != cap or (
+        checks["protocol"].get("sensitivity_delta") != grid["protocol"]["delta"]
+    ):
+        raise ValueError("Rerun the noise comparison with the same sensitivity cap and miss target.")
     summary = noise.summarize(fig, grid, checks["figure1"], checks["sensitivity"])
     if summary != checks["summary"]:
         raise ValueError("The noise summary disagrees with the paired trials.")
@@ -136,11 +141,14 @@ def main():
         print(f"{eps:8.0%}   {count:6d}   {capped:6d}   {clean:15d}   {rank:12d}   {exact:14d}")
     print_timings(fig, extra["rank50"])
     print_ranks(coarse, grid, checks["sensitivity"])
-    print(f"\nSM1–SM2 | {summary['sensitivity']['fits_per_method']} fits per noise input")
-    labels = {"mad": "Projected MAD", "unscaled": "MAD without multiplier", "known": "Known noise"}
-    for name, fit in summary["sensitivity"]["comparison"].items():
+    count = summary["sensitivity"]["fits_per_method"]
+    print(f"\nTable SM1 | {count} fits per noise input, cap = {cap:,} draws")
+    for name, label in (("mad", "Projected MAD"), ("known", "True values")):
+        fit = summary["sensitivity"]["comparison"][name]
+        correct = fit["correct_rank"]
         print(
-            f" {labels[name]:<23} correct rank = {fit['correct_rank']}   capped = {fit['cap_reached']}"
+            f" {label:<15} capped = {fit['cap_reached']:3d}/{count}"
+            f"   correct rank = {correct}/{count} ({correct / count:.1%})"
             f"   median error = {fit['median_error']:.4f}"
         )
     print_video(results)

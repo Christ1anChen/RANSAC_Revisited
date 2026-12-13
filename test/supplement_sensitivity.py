@@ -3,8 +3,8 @@
     python test/supplement_sensitivity.py
     python test/supplement_sensitivity.py --plot-only
 
-The six-by-six grid uses projected MAD estimates and a capped sampling
-budget. Its reference calculation uses the known Gaussian noise and the
+The six-by-six grid uses projected MAD estimates and the same draw cap
+as Figure 1. Its reference calculation uses the known Gaussian noise and the
 uncapped sampling rule (4.4)–(4.5). Both use Algorithm 4.2 for rank selection.
 SM1 counts exact final-rank recoveries. SM2 summarizes projector errors
 across all trials, including errors of one from rank mismatches.
@@ -17,6 +17,7 @@ from math import ceil, floor, sqrt
 from pathlib import Path
 
 from experiment_utils import (
+    DEFAULT_DRAW_CAP,
     DEFAULT_WORKERS,
     DELTA,
     ROOT,
@@ -153,7 +154,7 @@ def run_trial(task):
     return row
 
 
-def protocol(trials=21, seed=20261210, cap=2000):
+def protocol(trials=21, seed=20261210, cap=DEFAULT_DRAW_CAP):
     # The admissible sizes for any positive coarse rank are a subset of those for q=1.
     try:
         sampling_budget(MODEL.n, 1, EPSILON, delta=DELTA, K=K)

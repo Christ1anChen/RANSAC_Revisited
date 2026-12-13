@@ -204,6 +204,8 @@ def main():
             figure1_cap=protocol["maximum_hypotheses"]["noise"],
             sensitivity_seed=grid["protocol"]["seed"],
             sensitivity_stream=grid["protocol"]["random_stream"],
+            sensitivity_delta=grid["protocol"]["delta"],
+            sensitivity_cap=grid["protocol"]["trial_cap"],
             filter_rank=grid["protocol"]["filter_rank"],
             pairing="Reuse observations, fit seeds, C and sampling policies. Recompute budgets if the coarse rank changes.",
             known="Use sigma2 and sigma2/d as the trace and operator norm.",

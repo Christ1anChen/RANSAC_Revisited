@@ -23,7 +23,7 @@ s_{k,j}^2 = \lambda_k\!\left(\frac{1}{B}\widehat X_j\widehat X_j^\top\right).
 
 It selects the smallest admissible rank and keeps the first batch minimizing the next singular value. All two-stage experiments use this rule, including those with capped budgets and estimated noise inputs.
 
-The [supplementary reference experiment](#supplementary-material) uses the uncapped sampling rule in (4.4)–(4.5). The practical experiments use the probability of drawing an all-inlier batch of size B. Given n observations and an assumed corruption fraction ε, the target draw count T is the smallest positive integer satisfying
+The default sampling rule follows (4.4)–(4.5). In the reported experiments we choose the number of iterations using the probability of drawing an all-inlier batch of size B. Given n observations and an assumed corruption fraction ε, the target draw count T is the smallest positive integer satisfying
 
 ```math
 m = \lfloor n\epsilon \rfloor, \qquad
@@ -191,16 +191,16 @@ The sensitivity study uses **21 paired trials per cell**, seed 20261210 and stre
 
 Projected MAD removes the 50 leading left singular directions. For each residual row, subtract its median and multiply the median absolute deviation by 1.4826. Sum the squared scales and divide by d − 50 to obtain the variance estimate. Multiply that estimate by d for the trace and by (1 + √(d/n))² for the operator input. Only the sensitivity study uses this latter multiplier.
 
-The second-stage batch size equals C′ times the coarse rank, rounded up. With δ = 0.01, 356 of 756 fits reached the 2,000-draw cap. SM1 shows the median coarse rank and the number of correct final ranks. SM2 reports the median projector error and its quartiles across all trials.
+The second-stage batch size equals C′ times the coarse rank, rounded up. As in Figure 1, we use δ = 0.01 and a cap of 20,000 draws. SM1 shows the median coarse rank and the number of correct final ranks. SM2 reports the median projector error and its quartiles across all 21 trials in each cell, including rank errors.
 
 | Coarse rank | Quantity | C′ = 1 | 1.125 | 1.25 | 1.5 | 5/3 | 1.875 |
 |---:|---|---:|---:|---:|---:|---:|---:|
 | 16 | Batch size | 16 | 18 | 20 | 24 | 27 | 30 |
-| 16 | Draws | 172 | 275 | 439 | 1,123 | 2,000 | 2,000 |
+| 16 | Draws | 172 | 275 | 439 | 1,123 | 2,285 | 4,669 |
 | 32 | Batch size | 32 | 36 | 40 | 48 | 54 | 60 |
-| 32 | Draws | 2,000 | 2,000 | 2,000 | 2,000 | 2,000 | 2,000 |
+| 32 | Draws | 7,540 | 19,793 | 20,000 | 20,000 | 20,000 | 20,000 |
 
-Each column covers 100 fits with coarse rank 16 and 26 fits with coarse rank 32. The upper limit reduced the requested draw count in every cell marked 2,000.
+Each column covers 100 fits with coarse rank 16 and 26 fits with coarse rank 32. The cap shortened 104 of 756 fits, all with coarse rank 32 and C′ ≥ 1.25. At C′ = 1.875, the probability of sampling at least one all-inlier batch was 99.00% for a batch of 30 and 1.15% for a batch of 60. Across the grid, RANSAC+ recovered rank 10 in 666 of 756 fits. The 36 settings within a trial share the same data.
 
 #### Comparing Figure 2 and SM1
 
@@ -214,6 +214,16 @@ The following rows all use C = 2, ε = 0.2, σ² = 0.01 and true rank 10. Figure
 
 ### Additional checks
 
-- The [uncapped reference](supplement_sensitivity.py) uses stream 1, n = 2,000, ε = 0.01, C = K = 1 and the known noise trace and operator norm. At δ = 0.1, 0.01 and 0.001, the batch sizes were 120, 140 and 159 and the respective draw counts were 46, 68 and 97. At each δ, 16 trials accepted 32 columns in the first stage and five accepted 64. The 21 reference trials are stored alongside the grid in [sensitivity.json](../supplement/sensitivity.json).
 - [Accuracy and caps](supplement_accuracy.py) extends the Figure 1 runtime protocol to rank 50 with 20 paired trials, keeping δ = 0.01 and the 20,000-hypothesis cap. RANSAC+ used 19,338 batches of size 73 in each fit. The script also replays the 60 Table 1 sampling sequences at 30%, 35% and 40% corruption under Table 1's own cap. Synthetic labels count replacements only after sampling. See the [accuracy records](../supplement/accuracy.json).
-- [Noise inputs](supplement_noise.py) pairs all 100 noisy Figure 1 fits and all 756 sensitivity fits with runs using the known noise inputs. It also isolates the effect of the operator multiplier for SM1 and SM2. The paired runs reuse observations and fit seeds. See the [noise records](../supplement/noise.json).
+- [Noise inputs](supplement_noise.py) pairs all 100 noisy Figure 1 fits and all 756 sensitivity fits with runs using the known noise inputs. Each comparison reuses the observations, fit seeds, δ = 0.01 and the 20,000-draw cap. The batch size and draw count are recomputed when the coarse rank changes. See the [noise records](../supplement/noise.json).
+
+### Table SM1
+
+Each row combines all 36 choices of (C, C′) on the same 21 data sets. The first fraction counts fits that reached 20,000 iterations. The second counts fits that returned rank 10. The median includes all 756 fits, including rank errors.
+
+| Noise inputs for SM1 and SM2 | Reached cap | Correct rank | Median projector error |
+|---|---:|---:|---:|
+| Projected MAD as used in SM1 and SM2 | 104/756 | 666/756 | 0.1264 |
+| True trace and operator norm | 44/756 | 712/756 | 0.1297 |
+
+RANSAC+ recovered the true rank in 88.1% of the runs with MAD and 94.2% with known noise parameters. The median subspace recovery errors were similar, at 0.1264 and 0.1297, respectively.
